@@ -1,10 +1,12 @@
-"""Packs js/*.js into plain scripts, and the demo frames into frames/frames.js.
+"""Packs js/*.js into plain scripts, and the demo frames into frames/pack.js.
+Then stamps both pages and writes sw.js, so every visitor gets files that match.
 
 Browsers refuse module scripts and picture reading on pages opened from a
 folder; plain scripts with the pictures inside work there and on a server.
 Run after any change in js/ or frames/:  python tools/build.py
 """
 import base64
+import hashlib
 import json
 import re
 from pathlib import Path
@@ -12,6 +14,17 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 IMPORT = re.compile(r"^import \{([^}]*)\} from '\./(\w+)\.js';\n", re.M)
 EXPORT = re.compile(r"^export ((?:async )?function|const|class) (\w+)", re.M)
+
+
+# Stops a cached old page from running with a newer script: it fetches the page
+# again, once, and starts over.
+HEAD = """const BUILD = window.BUILD = '%BUILD%';
+if (document.documentElement.dataset.build !== BUILD && location.protocol.startsWith('http') && sessionStorage.getItem(`fresh:${location.pathname}`) !== BUILD) {
+  sessionStorage.setItem(`fresh:${location.pathname}`, BUILD);
+  fetch(location.href, { cache: 'reload' }).finally(() => location.reload());
+  return;
+}
+"""
 
 
 def pack(entry):
@@ -31,7 +44,7 @@ def pack(entry):
         out.append(f"// ---- js/{name}.js ----\n$m.{name} = (() => {{\n{src}\nreturn {{ {', '.join(names)} }};\n}})();\n")
 
     add(entry)
-    return "// Built by tools/build.py from js/. Edit the files there.\n(() => {\n'use strict';\nconst $m = {};\n" + "\n".join(out) + "})();\n"
+    return "// Built by tools/build.py from js/. Edit the files there.\n(() => {\n'use strict';\n" + HEAD + "const $m = {};\n" + "\n".join(out) + "})();\n"
 
 
 def frames():
@@ -42,6 +55,22 @@ def frames():
     return "window.DEMO_FRAMES = " + json.dumps(data, separators=(",", ":")) + ";\n"
 
 
-for name, text in {"mirror.js": pack("app"), "shop.js": pack("shop"), "frames/frames.js": frames()}.items():
+PAGES = ["index.html", "shop.html"]
+STAMP = re.compile(r'(\?v=|data-build=")\w*')
+texts = {"mirror.js": pack("app"), "shop.js": pack("shop"), "frames/pack.js": frames()}
+pages = {n: STAMP.sub(r"\1", (ROOT / n).read_text("utf8")) for n in PAGES}
+styles = [f"css/{n}.css" for n in ("base", "mirror", "shop")]
+worker = (ROOT / "tools/sw.js").read_text("utf8")
+
+h = hashlib.sha256()
+for t in [*texts.values(), *pages.values(), *((ROOT / n).read_text("utf8") for n in styles), worker]:
+    h.update(t.encode("utf8"))
+build = h.hexdigest()[:10]
+
+files = ["./", *PAGES, "icon.svg", "manifest.webmanifest", *(f"{n}?v={build}" for n in [*styles, *texts])]
+texts["sw.js"] = worker.replace("%FILES%", json.dumps(files))
+for name, text in {**texts, **{n: STAMP.sub(rf"\g<1>{build}", t) for n, t in pages.items()}}.items():
+    text = text.replace("%BUILD%", build)
     (ROOT / name).write_text(text, "utf8")
     print(name, len(text) // 1024, "KB")
+print("build", build)

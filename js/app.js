@@ -4,6 +4,7 @@ import { loadEngine, lookNow, framing, Measure, Tracker } from './face.js';
 import { Fitter } from './fitter.js';
 import { STYLES, drawAvatar, headOf, headPath, mixHead } from './avatar.js';
 import { plate } from './plate.js';
+import { keepLoaded, register } from './offline.js';
 
 const $ = (id) => document.getElementById(id);
 const el = (tag, props = {}, ...kids) => {
@@ -54,6 +55,8 @@ let lastFace = 0;
 let ticks = 0;
 let painted = false;     // the canvas holds a finished picture
 
+register();
+
 // ---------- start screen ----------
 const dots = plate($('plate'));
 dots.start();
@@ -76,6 +79,7 @@ const warm = setTimeout(async () => {
     drawAvatar(c.getContext('2d'), 960, 720, headOf('oval'));
     if (mirror.hidden) lookNow(e, c);
     engine = e;
+    keepLoaded();
   } catch (e) {
     console.warn('face reader not ready yet', e);
   }
@@ -432,6 +436,8 @@ function finish(r) {
 
 async function beginTry() {
   setPhase('try');
+  mirror.dataset.mode = S.mode;
+  mirror.scrollTop = 0;
   say('');
   size();
   if (S.mode === 'photo') framePhoto();
@@ -525,7 +531,7 @@ const cards = (list) => el('ul', {}, ...list.map((f) => el('li', {}, card(f))));
 function paintRack() {
   const { pick, others, rest } = choose(S.frames.filter((f) => f.stock && f.type === S.type), S.shape, S.faceMm);
   S.pick = pick;
-  S.order = [pick, ...others, ...(S.all ? rest : [])].filter(Boolean);
+  S.order = [pick, ...others, ...rest].filter(Boolean);
   const rack = $('rack');
   if (!pick) {
     rack.replaceChildren(el('p', { className: 'none', textContent: 'ما في نظارات متوفرة من هالنوع. ضيفها من صفحة المحل.' }));
@@ -545,12 +551,20 @@ function paintRack() {
   rack.replaceChildren(...parts);
 }
 
+/** Scrolls only the rack, never the page behind it. */
+function reveal(b) {
+  const r = $('rack').getBoundingClientRect();
+  const c = b.getBoundingClientRect();
+  const by = (a0, a1, b0, b1) => (b0 < a0 ? b0 - a0 - 16 : b1 > a1 ? b1 - a1 + 16 : 0);
+  $('rack').scrollBy({ left: by(r.left, r.right, c.left, c.right), top: by(r.top, r.bottom, c.top, c.bottom), behavior: calm.matches ? 'auto' : 'smooth' });
+}
+
 async function wear(frame, scroll) {
   S.frame = frame;
   for (const b of $('rack').querySelectorAll('.item')) {
     const on = b.dataset.id === frame.id;
     b.setAttribute('aria-pressed', on);
-    if (on && scroll) b.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: calm.matches ? 'auto' : 'smooth' });
+    if (on && scroll) reveal(b);
   }
   paintTray();
   try {
@@ -583,7 +597,13 @@ function paintTray() {
 function step(d) {
   if (S.phase !== 'try' || !S.order.length) return;
   const i = S.order.findIndex((f) => f.id === S.frame?.id);
-  wear(S.order[(i + d + S.order.length) % S.order.length], true);
+  const to = (i + d + S.order.length) % S.order.length;
+  if (to > 2 && !S.all) {
+    // past the mirror's own picks: open the rest of the shop's frames
+    S.all = true;
+    paintRack();
+  }
+  wear(S.order[to], true);
 }
 $('next').onclick = () => step(1);
 $('prev').onclick = () => step(-1);
@@ -751,7 +771,7 @@ $('askYes').onclick = reset;
 
 // Nobody at the screen: wipe the last customer's pictures without being asked.
 let touched = performance.now();
-for (const t of ['pointerdown', 'keydown']) addEventListener(t, () => { touched = performance.now(); }, { passive: true });
+for (const t of ['pointerdown', 'keydown', 'wheel']) addEventListener(t, () => { touched = performance.now(); }, { passive: true });
 setInterval(() => {
   if (mirror.hidden) return;
   const now = performance.now();
@@ -766,8 +786,7 @@ async function refresh() {
   paintRack();
   const cur = S.order.find((f) => f.id === S.frame?.id);
   if (cur) {
-    S.frame = cur;
-    paintTray();
+    wear(cur);
   } else {
     decide();
   }

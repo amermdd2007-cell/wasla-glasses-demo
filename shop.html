@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ar" dir="rtl">
+<html lang="ar" dir="rtl" data-build="b30a364181">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -7,14 +7,16 @@
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#e6eeec">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="manifest" href="manifest.webmanifest">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alexandria:wght@500;600;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600&display=swap">
-<link rel="stylesheet" href="css/base.css">
-<link rel="stylesheet" href="css/shop.css">
-<script defer src="shop.js"></script>
+<link rel="stylesheet" crossorigin href="https://fonts.googleapis.com/css2?family=Alexandria:wght@500;600;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="css/base.css?v=b30a364181">
+<link rel="stylesheet" href="css/shop.css?v=b30a364181">
+<script defer src="shop.js?v=b30a364181"></script>
 </head>
 <body>
+<div id="page" hidden>
 <header class="bar">
   <a class="btn line" href="index.html">رجوع للمراية</a>
   <span class="trial">نسخة تجريبية من وصلة</span>
@@ -33,7 +35,27 @@
 
   <ul class="list" id="list"></ul>
   <button class="btn line" id="restore" type="button" hidden>رجّع النظارات التجريبية مثل ما كانت</button>
+  <section class="care" aria-labelledby="careT">
+    <div>
+      <h2 id="careT">النسخة الاحتياطية</h2>
+      <p>كل شي بتضيفه محفوظ على هالجهاز بس. نزّل نسخة كل فترة، وفيها بترجّع نظاراتك أو بتنقلها لجهاز ثاني.</p>
+      <p class="care-state" id="backupState"></p>
+    </div>
+    <div class="row">
+      <button class="btn line" id="backup" type="button">نزّل نسخة</button>
+      <label class="btn line" for="bring">رجّع نسخة</label>
+      <input class="vh" id="bring" type="file" accept=".json,application/json">
+    </div>
+  </section>
+  <section class="care" aria-labelledby="codeT">
+    <div>
+      <h2 id="codeT">رمز الموظفين</h2>
+      <p id="codeP"></p>
+    </div>
+    <button class="btn line" id="code" type="button"></button>
+  </section>
 </main>
+</div>
 
 <dialog id="form" class="form" aria-labelledby="formT">
   <form method="dialog" novalidate>
@@ -65,11 +87,24 @@
   </form>
 </dialog>
 
+<dialog id="lock" class="lock" aria-labelledby="lockT">
+  <form id="lockForm" novalidate>
+    <h1 id="lockT"></h1>
+    <p id="lockP"></p>
+    <div id="lockBox"><input id="lockIn" inputmode="numeric" autocomplete="off" dir="ltr"></div>
+    <p class="lock-rec" id="lockRec" dir="ltr" hidden></p>
+    <p class="err" id="lockErr" role="alert"></p>
+    <button class="btn main big" id="lockGo" type="submit"></button>
+    <button class="btn quiet" id="lockAlt" type="button"></button>
+    <a class="btn quiet" href="index.html">رجوع للمراية</a>
+  </form>
+</dialog>
+
 <dialog id="ask" class="sheet small" aria-labelledby="askT">
   <h2 id="askT"></h2>
   <p id="askP"></p>
   <div class="row">
-    <button class="btn main" id="askYes" type="button">احذفها</button>
+    <button class="btn main" id="askYes" type="button"></button>
     <button class="btn line" type="button" data-close>رجوع</button>
   </div>
 </dialog>

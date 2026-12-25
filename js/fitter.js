@@ -96,7 +96,8 @@ export class Fitter {
   }
 
   load(frame) {
-    if (!this.cache.has(frame.id)) {
+    const key = `${frame.id}:${frame.rev ?? 0}`;
+    if (!this.cache.has(key)) {
       const get = (src) => new Promise((ok, no) => {
         const i = new Image();
         i.onload = () => ok(i);
@@ -112,10 +113,10 @@ export class Fitter {
         x.drawImage(t, 4, 2, c.width - 8, c.height - 4);
         return { front: this.texture(f), mask: this.texture(m), shadow: this.texture(c) };
       });
-      job.catch(() => this.cache.delete(frame.id));
-      this.cache.set(frame.id, job);
+      job.catch(() => this.cache.delete(key));
+      this.cache.set(key, job);
     }
-    return this.cache.get(frame.id);
+    return this.cache.get(key);
   }
 
   /** Shows this frame once its pictures are ready; the last call wins. */

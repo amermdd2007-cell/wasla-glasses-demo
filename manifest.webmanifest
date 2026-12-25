@@ -1,0 +1,11 @@
+{
+  "name": "مراية النظارات",
+  "short_name": "المراية",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#e6eeec",
+  "theme_color": "#e6eeec",
+  "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml" }]
+}

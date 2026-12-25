@@ -1,6 +1,12 @@
 // Built by tools/build.py from js/. Edit the files there.
 (() => {
 'use strict';
+const BUILD = window.BUILD = 'b30a364181';
+if (document.documentElement.dataset.build !== BUILD && location.protocol.startsWith('http') && sessionStorage.getItem(`fresh:${location.pathname}`) !== BUILD) {
+  sessionStorage.setItem(`fresh:${location.pathname}`, BUILD);
+  fetch(location.href, { cache: 'reload' }).finally(() => location.reload());
+  return;
+}
 const $m = {};
 // ---- js/catalog.js ----
 $m.catalog = (() => {
@@ -27,20 +33,21 @@ const FAMILIES = {
   hex: 'سداسية',
   rimless: 'بدون إطار',
   butterfly: 'كبيرة',
+  shield: 'عدسة وحدة',
 };
 
 // How well each family balances each face shape, 0 to 1.
 const AFFINITY = {
-  oval: { rect: .80, square: .86, wayfarer: .95, round: .76, panto: .88, oval: .60, cat: .85, aviator: .90, brow: .84, hex: .80, rimless: .70, butterfly: .74 },
-  round: { rect: 1, square: .90, wayfarer: .93, round: .18, panto: .40, oval: .28, cat: .86, aviator: .56, brow: .84, hex: .80, rimless: .50, butterfly: .48 },
-  square: { rect: .34, square: .18, wayfarer: .48, round: 1, panto: .96, oval: .90, cat: .68, aviator: .85, brow: .52, hex: .54, rimless: .75, butterfly: .58 },
-  heart: { rect: .60, square: .54, wayfarer: .64, round: .84, panto: 1, oval: .86, cat: .38, aviator: .90, brow: .34, hex: .70, rimless: .94, butterfly: .48 },
-  long: { rect: .34, square: 1, wayfarer: .90, round: .74, panto: .80, oval: .34, cat: .60, aviator: .80, brow: .92, hex: .75, rimless: .40, butterfly: .99 },
+  oval: { rect: .80, square: .86, wayfarer: .95, round: .76, panto: .88, oval: .60, cat: .85, aviator: .90, brow: .84, hex: .80, rimless: .70, butterfly: .74, shield: .72 },
+  round: { rect: 1, square: .90, wayfarer: .93, round: .18, panto: .40, oval: .28, cat: .86, aviator: .56, brow: .84, hex: .80, rimless: .50, butterfly: .48, shield: .62 },
+  square: { rect: .34, square: .18, wayfarer: .48, round: 1, panto: .96, oval: .90, cat: .68, aviator: .85, brow: .52, hex: .54, rimless: .75, butterfly: .58, shield: .50 },
+  heart: { rect: .60, square: .54, wayfarer: .64, round: .84, panto: 1, oval: .86, cat: .38, aviator: .90, brow: .34, hex: .70, rimless: .94, butterfly: .48, shield: .46 },
+  long: { rect: .34, square: 1, wayfarer: .90, round: .74, panto: .80, oval: .34, cat: .60, aviator: .80, brow: .92, hex: .75, rimless: .40, butterfly: .99, shield: .86 },
 };
 
 const GROUP = {
   rect: 'flat', square: 'angular', wayfarer: 'angular', hex: 'angular', brow: 'brow',
-  round: 'curved', panto: 'curved', oval: 'small', cat: 'cat', aviator: 'aviator', rimless: 'rimless', butterfly: 'big',
+  round: 'curved', panto: 'curved', oval: 'small', cat: 'cat', aviator: 'aviator', rimless: 'rimless', butterfly: 'big', shield: 'shield',
 };
 
 const REASONS = {
@@ -54,6 +61,7 @@ const REASONS = {
     aviator: 'نزلتها بتمشي مع خط الخد عندك.',
     rimless: 'خفيفة وبتخلي ملامحك هي اللي تبين.',
     big: 'كبيرة وبتغطي جزء من الوجه، ستايل واضح.',
+    shield: 'عدسة وحدة عريضة، ستايل رياضي جريء على وجه متوازن.',
   },
   round: {
     flat: 'خطوطها المستقيمة بتعطي وجهك تحديد وبتطوّله شوي.',
@@ -65,6 +73,7 @@ const REASONS = {
     aviator: 'نازلة لتحت، فبتبرز الخدود أكثر.',
     rimless: 'خفيفة، بس ما بتعطي تحديد للوجه.',
     big: 'كبيرة وبتغطي الخدود، فالوجه بيبين أقصر.',
+    shield: 'خطها المستقيم من فوق بيعطي وجهك تحديد.',
   },
   square: {
     flat: 'خطوطها مستقيمة مثل الفك، فبتزيد الزوايا.',
@@ -76,6 +85,7 @@ const REASONS = {
     aviator: 'نزلتها الناعمة بتخفف من عرض الفك.',
     rimless: 'خفيفة وما بتزيد على زوايا الوجه.',
     big: 'عريضة من فوق، فبتوازن عرض الفك.',
+    shield: 'عريضة ومستقيمة، فبتبرز زوايا الوجه.',
   },
   heart: {
     flat: 'خطها المستقيم مقبول، والأحسن يكون لونها فاتح.',
@@ -87,6 +97,7 @@ const REASONS = {
     aviator: 'أعرض من تحت، فبتوازن الذقن الناعم.',
     rimless: 'خفيفة من فوق وما بتثقّل على الجبين.',
     big: 'كبيرة وثقيلة على وجه ذقنه ناعم.',
+    shield: 'عريضة من فوق، فبتبرز الجبين.',
   },
   long: {
     flat: 'قليلة الارتفاع، فبتخلي الوجه يبين أطول.',
@@ -98,6 +109,7 @@ const REASONS = {
     aviator: 'عدستها النازلة بتغطي جزء من طول الوجه.',
     rimless: 'خفيفة، فما بتقصّر طول الوجه.',
     big: 'كبيرة وعالية، فبتوازن طول الوجه.',
+    shield: 'بتقطع طول الوجه بخط عريض واحد.',
   },
 };
 
@@ -130,22 +142,26 @@ function choose(frames, shape, faceMm) {
 
 // Demo stock: names, prices and shelves are made up for the trial.
 const STOCK = [
-  { id: 'w101', name: 'عمّان', model: 'W-101', family: 'wayfarer', type: 'optical', color: 'أسود', price: 45, shelf: 'رف 1' },
-  { id: 'w102', name: 'يافا', model: 'W-102', family: 'panto', type: 'optical', color: 'بني مرقّط', price: 48, shelf: 'رف 1' },
-  { id: 'w103', name: 'مادبا', model: 'W-103', family: 'round', type: 'optical', color: 'ذهبي', price: 42, shelf: 'رف 1' },
-  { id: 'w104', name: 'الكرك', model: 'W-104', family: 'rect', type: 'optical', color: 'رصاصي معدني', price: 38, shelf: 'رف 1' },
-  { id: 'w105', name: 'رم', model: 'W-105', family: 'square', type: 'optical', color: 'شفاف', price: 46, shelf: 'رف 2' },
-  { id: 'w106', name: 'عكا', model: 'W-106', family: 'cat', type: 'optical', color: 'خمري', price: 50, shelf: 'رف 2' },
-  { id: 'w107', name: 'السلط', model: 'W-107', family: 'brow', type: 'optical', color: 'أسود وذهبي', price: 52, shelf: 'رف 2' },
-  { id: 'w108', name: 'البترا', model: 'W-108', family: 'hex', type: 'optical', color: 'ذهبي وردي', price: 44, shelf: 'رف 2' },
-  { id: 'w109', name: 'ضانا', model: 'W-109', family: 'rimless', type: 'optical', color: 'فضي', price: 60, shelf: 'رف 3' },
-  { id: 'w110', name: 'عجلون', model: 'W-110', family: 'oval', type: 'optical', color: 'كحلي', price: 40, shelf: 'رف 3' },
-  { id: 'w111', name: 'إربد', model: 'W-111', family: 'rect', type: 'optical', color: 'أخضر غامق', price: 39, shelf: 'رف 3' },
-  { id: 's201', name: 'العقبة', model: 'S-201', family: 'aviator', type: 'sun', color: 'ذهبي وعدسة خضرا', price: 55, shelf: 'رف 4' },
-  { id: 's202', name: 'حيفا', model: 'S-202', family: 'wayfarer', type: 'sun', color: 'بني مرقّط', price: 58, shelf: 'رف 4' },
-  { id: 's203', name: 'نابلس', model: 'S-203', family: 'butterfly', type: 'sun', color: 'أسود متدرّج', price: 62, shelf: 'رف 4' },
-  { id: 's204', name: 'جرش', model: 'S-204', family: 'round', type: 'sun', color: 'أسود وعدسة زرقا', price: 49, shelf: 'رف 5' },
-  { id: 's205', name: 'الأزرق', model: 'S-205', family: 'square', type: 'sun', color: 'زيتي', price: 57, shelf: 'رف 5' },
+  { id: 'n301', name: 'نوفا', model: 'N-301', family: 'square', type: 'optical', color: 'أسود لامع', price: 65, shelf: 'رف 1' },
+  { id: 'n302', name: 'كراميل', model: 'N-302', family: 'panto', type: 'optical', color: 'كراميل شفاف', price: 62, shelf: 'رف 1' },
+  { id: 'n303', name: 'فيغا', model: 'N-303', family: 'rect', type: 'optical', color: 'خمري', price: 58, shelf: 'رف 1' },
+  { id: 'n304', name: 'لينو', model: 'N-304', family: 'oval', type: 'optical', color: 'فضي', price: 52, shelf: 'رف 1' },
+  { id: 'n305', name: 'أوكتا', model: 'N-305', family: 'hex', type: 'optical', color: 'ذهبي', price: 60, shelf: 'رف 2' },
+  { id: 'n306', name: 'ضباب', model: 'N-306', family: 'wayfarer', type: 'optical', color: 'رمادي شفاف', price: 64, shelf: 'رف 2' },
+  { id: 'n307', name: 'هافانا', model: 'N-307', family: 'square', type: 'optical', color: 'بني مرقّط', price: 68, shelf: 'رف 2' },
+  { id: 'n308', name: 'ليلك', model: 'N-308', family: 'cat', type: 'optical', color: 'ليلكي شفاف', price: 62, shelf: 'رف 2' },
+  { id: 'n309', name: 'أير', model: 'N-309', family: 'rimless', type: 'optical', color: 'ذهبي بدون إطار', price: 75, shelf: 'رف 3' },
+  { id: 'n310', name: 'تيتان', model: 'N-310', family: 'aviator', type: 'optical', color: 'رصاصي غامق', price: 70, shelf: 'رف 3' },
+  { id: 'n311', name: 'ميرا', model: 'N-311', family: 'round', type: 'optical', color: 'أخضر شفاف', price: 60, shelf: 'رف 3' },
+  { id: 'n312', name: 'سيغما', model: 'N-312', family: 'brow', type: 'optical', color: 'كحلي وفضي', price: 66, shelf: 'رف 3' },
+  { id: 's401', name: 'موناكو', model: 'S-401', family: 'rect', type: 'sun', color: 'أسود وعدسة رمادي', price: 72, shelf: 'رف 4' },
+  { id: 's402', name: 'رمال', model: 'S-402', family: 'oval', type: 'sun', color: 'رملي وعدسة زرقا', price: 68, shelf: 'رف 4' },
+  { id: 's403', name: 'نيترو', model: 'S-403', family: 'shield', type: 'sun', color: 'أسود وعدسة خمري', price: 85, shelf: 'رف 4' },
+  { id: 's404', name: 'أركتيك', model: 'S-404', family: 'shield', type: 'sun', color: 'أبيض وعدسة مراية زرقا', price: 89, shelf: 'رف 4' },
+  { id: 's405', name: 'كهرمان', model: 'S-405', family: 'aviator', type: 'sun', color: 'برتقالي شفاف وعدسة عسلي', price: 78, shelf: 'رف 5' },
+  { id: 's406', name: 'كاتيا', model: 'S-406', family: 'cat', type: 'sun', color: 'بني مرقّط وعدسة خضرا', price: 74, shelf: 'رف 5' },
+  { id: 's407', name: 'روزا', model: 'S-407', family: 'hex', type: 'sun', color: 'ذهبي وردي وعدسة وردي', price: 70, shelf: 'رف 5' },
+  { id: 's408', name: 'ديفا', model: 'S-408', family: 'butterfly', type: 'sun', color: 'أسود متدرّج', price: 76, shelf: 'رف 5' },
 ];
 
 return { SHAPES, FAMILIES, reason, sizeFit, choose, STOCK };
@@ -158,7 +174,7 @@ $m.store = (() => {
 const { STOCK } = $m.catalog;
 
 const KEY = 'wasla-mirror';
-const EMPTY = { shop: '', edits: {}, removed: [] };
+const EMPTY = { shop: '', edits: {}, removed: [], backup: 0, changed: 0 };
 
 function settings() {
   try {
@@ -171,9 +187,11 @@ function settings() {
 function write(next) {
   localStorage.setItem(KEY, JSON.stringify(next));
 }
+/** Remembers that there is something the last backup does not have. */
+const touch = () => write({ ...settings(), changed: Date.now() });
 
-const shopName = () => settings().shop || 'اسم محلك هون';
-const setShopName = (shop) => write({ ...settings(), shop: shop.trim().slice(0, 40) });
+const shopName = () => settings().shop || 'مراية النظارات';
+const setShopName = (shop) => write({ ...settings(), shop: shop.trim().slice(0, 40), changed: Date.now() });
 
 // ---- IndexedDB, one store ----
 let dbp;
@@ -203,19 +221,27 @@ let pack;
 function demoPack() {
   pack ??= new Promise((ok, no) => {
     const s = document.createElement('script');
-    s.src = 'frames/frames.js';
+    s.src = `frames/pack.js${window.BUILD ? `?v=${window.BUILD}` : ''}`;
     s.onload = () => ok(window.DEMO_FRAMES);
-    s.onerror = () => no(new Error('frames/frames.js'));
+    s.onerror = () => no(new Error('frames/pack.js'));
     document.head.append(s);
   });
   pack.catch(() => { pack = undefined; });
   return pack;
 }
 const urls = new Map();
-function url(id, part, blob) {
-  const k = `${id}:${part}`;
+function url(f, part, blob) {
+  const k = `${f.id}:${f.rev ?? 0}:${part}`;   // a new picture gets a new rev
   if (!urls.has(k)) urls.set(k, URL.createObjectURL(blob));
   return urls.get(k);
+}
+
+/** The same measurements for another real width, or moved up or down the face. */
+function sized(meta, width = meta.w, lift = meta.lift ?? 0) {
+  const k = width / meta.w;
+  const m = { ...meta, lift };
+  for (const p of ['w', 'imgW', 'imgH', 'pivotY', 'hingeY', 'lensH']) m[p] = meta[p] * k;
+  return m;
 }
 
 /** Every frame the shop has, demo ones first, newest additions on top. */
@@ -225,7 +251,7 @@ async function allFrames() {
   const demo = STOCK.filter((f) => !s.removed.includes(f.id)).map((f) => ({
     stock: true, ...f, ...s.edits[f.id],
     ...m[f.id],
-  }));
+  })).map((f) => ({ ...f, meta: sized(f.meta, f.width, f.lift) }));
   let own = [];
   try {
     own = (await tx('readonly', (o) => o.getAll())) ?? [];
@@ -236,7 +262,7 @@ async function allFrames() {
   return [
     ...own.map((f) => ({
       ...f, own: true,
-      front: url(f.id, 'f', f.frontBlob), mask: url(f.id, 'm', f.maskBlob), thumb: url(f.id, 't', f.thumbBlob),
+      front: url(f, 'f', f.frontBlob), mask: url(f, 'm', f.maskBlob), thumb: url(f, 't', f.thumbBlob),
     })),
     ...demo,
   ];
@@ -251,11 +277,14 @@ async function editFrame(frame, change) {
     s.edits[frame.id] = { ...s.edits[frame.id], ...change };
     write(s);
   }
+  touch();
 }
 
 async function addFrame(record) {
   const id = `own-${Date.now().toString(36)}`;
   await tx('readwrite', (o) => o.put({ id, added: Date.now(), stock: true, ...record }));
+  navigator.storage?.persist?.().catch(() => {});   // ask the browser not to clear the shop's frames
+  touch();
   return id;
 }
 
@@ -266,14 +295,67 @@ async function removeFrame(frame) {
     const s = settings();
     write({ ...s, removed: [...new Set([...s.removed, frame.id])] });
   }
+  touch();
 }
 
 /** Puts the demo frames back as they came; frames the shop added stay. */
 function restoreDemo() {
-  write({ ...settings(), edits: {}, removed: [] });
+  write({ ...settings(), edits: {}, removed: [], changed: Date.now() });
 }
 
-return { settings, shopName, setShopName, allFrames, editFrame, addFrame, removeFrame, restoreDemo };
+// ---- backup file ----
+const BLOBS = ['frontBlob', 'maskBlob', 'thumbBlob'];
+const toText = (blob) => new Promise((ok, no) => {
+  const r = new FileReader();
+  r.onload = () => ok(r.result);
+  r.onerror = () => no(r.error);
+  r.readAsDataURL(blob);
+});
+function toBlob(text) {
+  const m = /^data:(image\/(?:webp|png|jpeg));base64,([A-Za-z0-9+/=]+)$/.exec(text);
+  if (!m) throw new Error('backup');
+  const raw = atob(m[2]);
+  const b = new Uint8Array(raw.length);
+  for (let i = 0; i < raw.length; i++) b[i] = raw.charCodeAt(i);
+  return new Blob([b], { type: m[1] });
+}
+
+/** Everything the shop entered, pictures included, as one file. The staff code stays out. */
+async function makeBackup() {
+  const { shop, edits, removed } = settings();
+  const own = (await tx('readonly', (o) => o.getAll())) ?? [];
+  const frames = await Promise.all(own.map(async (f) => {
+    const out = { ...f };
+    for (const b of BLOBS) out[b] = await toText(f[b]);
+    return out;
+  }));
+  return new Blob([JSON.stringify({ kind: KEY, version: 1, at: Date.now(), shop, edits, removed, frames })], { type: 'application/json' });
+}
+const backupDone = () => write({ ...settings(), backup: Date.now() });
+
+/** Reads and checks a backup file without changing anything. */
+async function readBackup(file) {
+  const d = JSON.parse(await file.text());
+  const plain = (o) => o && typeof o === 'object' && !Array.isArray(o);
+  if (d?.kind !== KEY || d.version !== 1 || !Array.isArray(d.frames) || !plain(d.edits) || !Array.isArray(d.removed)) throw new Error('backup');
+  const frames = d.frames.map((f) => {
+    if (typeof f.id !== 'string' || typeof f.name !== 'string' || !Number.isFinite(f.price) || !Number.isFinite(f.meta?.w)) throw new Error('backup');
+    const out = { ...f };
+    for (const b of BLOBS) out[b] = toBlob(f[b]);
+    return out;
+  });
+  return { shop: String(d.shop ?? '').slice(0, 40), edits: d.edits, removed: d.removed.map(String), frames, at: d.at };
+}
+
+/** Puts a backup in: its frames replace the ones with the same id, others stay. */
+async function useBackup(b) {
+  await tx('readwrite', (o) => {
+    for (const f of b.frames) o.put({ ...f, rev: Date.now() });
+  });
+  write({ ...settings(), shop: b.shop, edits: b.edits, removed: b.removed, changed: Date.now() });
+}
+
+return { settings, shopName, setShopName, sized, allFrames, editFrame, addFrame, removeFrame, restoreDemo, makeBackup, backupDone, readBackup, useBackup };
 })();
 
 // ---- js/face.js ----
@@ -653,7 +735,8 @@ class Fitter {
   }
 
   load(frame) {
-    if (!this.cache.has(frame.id)) {
+    const key = `${frame.id}:${frame.rev ?? 0}`;
+    if (!this.cache.has(key)) {
       const get = (src) => new Promise((ok, no) => {
         const i = new Image();
         i.onload = () => ok(i);
@@ -669,10 +752,10 @@ class Fitter {
         x.drawImage(t, 4, 2, c.width - 8, c.height - 4);
         return { front: this.texture(f), mask: this.texture(m), shadow: this.texture(c) };
       });
-      job.catch(() => this.cache.delete(frame.id));
-      this.cache.set(frame.id, job);
+      job.catch(() => this.cache.delete(key));
+      this.cache.set(key, job);
     }
-    return this.cache.get(frame.id);
+    return this.cache.get(key);
   }
 
   /** Shows this frame once its pictures are ready; the last call wins. */
@@ -1428,6 +1511,28 @@ function plate(canvas) {
 return { plate };
 })();
 
+// ---- js/offline.js ----
+$m.offline = (() => {
+// Keeps the site and the face reader on this device, so the mirror also works
+// when the shop's internet is down. The work itself is in tools/sw.js.
+const FAR = /^https:\/\/(cdn\.jsdelivr\.net|storage\.googleapis\.com|fonts\.googleapis\.com|fonts\.gstatic\.com)\//;
+
+function register() {
+  if (!('serviceWorker' in navigator) || !location.protocol.startsWith('http')) return;
+  navigator.serviceWorker.register('sw.js').catch((e) => console.warn('offline copy unavailable', e));
+}
+
+/** Hands over what this page has loaded from other hosts, for the next visit without internet. */
+async function keepLoaded() {
+  if (!('serviceWorker' in navigator) || !location.protocol.startsWith('http')) return;
+  const { active } = await navigator.serviceWorker.ready;
+  const urls = performance.getEntriesByType('resource').map((r) => r.name).filter((u) => FAR.test(u));
+  active?.postMessage({ keep: [...new Set(urls)] });
+}
+
+return { register, keepLoaded };
+})();
+
 // ---- js/app.js ----
 $m.app = (() => {
 const { SHAPES, choose, reason, sizeFit } = $m.catalog;
@@ -1436,6 +1541,7 @@ const { loadEngine, lookNow, framing, Measure, Tracker } = $m.face;
 const { Fitter } = $m.fitter;
 const { STYLES, drawAvatar, headOf, headPath, mixHead } = $m.avatar;
 const { plate } = $m.plate;
+const { keepLoaded, register } = $m.offline;
 
 const $ = (id) => document.getElementById(id);
 const el = (tag, props = {}, ...kids) => {
@@ -1486,6 +1592,8 @@ let lastFace = 0;
 let ticks = 0;
 let painted = false;     // the canvas holds a finished picture
 
+register();
+
 // ---------- start screen ----------
 const dots = plate($('plate'));
 dots.start();
@@ -1508,6 +1616,7 @@ const warm = setTimeout(async () => {
     drawAvatar(c.getContext('2d'), 960, 720, headOf('oval'));
     if (mirror.hidden) lookNow(e, c);
     engine = e;
+    keepLoaded();
   } catch (e) {
     console.warn('face reader not ready yet', e);
   }
@@ -1864,6 +1973,8 @@ function finish(r) {
 
 async function beginTry() {
   setPhase('try');
+  mirror.dataset.mode = S.mode;
+  mirror.scrollTop = 0;
   say('');
   size();
   if (S.mode === 'photo') framePhoto();
@@ -1957,7 +2068,7 @@ const cards = (list) => el('ul', {}, ...list.map((f) => el('li', {}, card(f))));
 function paintRack() {
   const { pick, others, rest } = choose(S.frames.filter((f) => f.stock && f.type === S.type), S.shape, S.faceMm);
   S.pick = pick;
-  S.order = [pick, ...others, ...(S.all ? rest : [])].filter(Boolean);
+  S.order = [pick, ...others, ...rest].filter(Boolean);
   const rack = $('rack');
   if (!pick) {
     rack.replaceChildren(el('p', { className: 'none', textContent: 'ما في نظارات متوفرة من هالنوع. ضيفها من صفحة المحل.' }));
@@ -1977,12 +2088,20 @@ function paintRack() {
   rack.replaceChildren(...parts);
 }
 
+/** Scrolls only the rack, never the page behind it. */
+function reveal(b) {
+  const r = $('rack').getBoundingClientRect();
+  const c = b.getBoundingClientRect();
+  const by = (a0, a1, b0, b1) => (b0 < a0 ? b0 - a0 - 16 : b1 > a1 ? b1 - a1 + 16 : 0);
+  $('rack').scrollBy({ left: by(r.left, r.right, c.left, c.right), top: by(r.top, r.bottom, c.top, c.bottom), behavior: calm.matches ? 'auto' : 'smooth' });
+}
+
 async function wear(frame, scroll) {
   S.frame = frame;
   for (const b of $('rack').querySelectorAll('.item')) {
     const on = b.dataset.id === frame.id;
     b.setAttribute('aria-pressed', on);
-    if (on && scroll) b.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: calm.matches ? 'auto' : 'smooth' });
+    if (on && scroll) reveal(b);
   }
   paintTray();
   try {
@@ -2015,7 +2134,13 @@ function paintTray() {
 function step(d) {
   if (S.phase !== 'try' || !S.order.length) return;
   const i = S.order.findIndex((f) => f.id === S.frame?.id);
-  wear(S.order[(i + d + S.order.length) % S.order.length], true);
+  const to = (i + d + S.order.length) % S.order.length;
+  if (to > 2 && !S.all) {
+    // past the mirror's own picks: open the rest of the shop's frames
+    S.all = true;
+    paintRack();
+  }
+  wear(S.order[to], true);
 }
 $('next').onclick = () => step(1);
 $('prev').onclick = () => step(-1);
@@ -2183,7 +2308,7 @@ $('askYes').onclick = reset;
 
 // Nobody at the screen: wipe the last customer's pictures without being asked.
 let touched = performance.now();
-for (const t of ['pointerdown', 'keydown']) addEventListener(t, () => { touched = performance.now(); }, { passive: true });
+for (const t of ['pointerdown', 'keydown', 'wheel']) addEventListener(t, () => { touched = performance.now(); }, { passive: true });
 setInterval(() => {
   if (mirror.hidden) return;
   const now = performance.now();
@@ -2198,8 +2323,7 @@ async function refresh() {
   paintRack();
   const cur = S.order.find((f) => f.id === S.frame?.id);
   if (cur) {
-    S.frame = cur;
-    paintTray();
+    wear(cur);
   } else {
     decide();
   }

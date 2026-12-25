@@ -1,8 +1,10 @@
 import { FAMILIES } from './catalog.js';
-import { addFrame, allFrames, editFrame, removeFrame, restoreDemo, setShopName, settings } from './store.js';
+import { addFrame, allFrames, backupDone, editFrame, makeBackup, readBackup, removeFrame, restoreDemo, setShopName, settings, sized, useBackup } from './store.js';
 import { cutout, metaOf, blobOf } from './cutout.js';
 import { drawAvatar, headOf } from './avatar.js';
 import { Fitter } from './fitter.js';
+import { changeCode, guard, hasCode } from './lock.js';
+import { register } from './offline.js';
 
 const $ = (id) => document.getElementById(id);
 const el = (tag, props = {}, ...kids) => {
@@ -27,6 +29,7 @@ document.querySelectorAll('[data-close]').forEach((b) => { b.onclick = () => b.c
 $('shop').value = settings().shop;
 $('shop').onchange = (e) => {
   setShopName(e.target.value);
+  paintCare();
   toast('انحفظ اسم المحل');
 };
 
@@ -39,6 +42,7 @@ async function paint() {
   if (!frames.length) $('list').append(el('li', { className: 'empty', textContent: 'ما في نظارات بعد. ضيف أول نظارة بصورتها وسعرها، والمراية بتبلش تختار منها.' }));
   const s = settings();
   $('restore').hidden = !Object.keys(s.edits).length && !s.removed.length;
+  paintCare();
 }
 
 function row(f) {
@@ -53,12 +57,15 @@ function row(f) {
     f.price = price.value = n;
     await editFrame(f, { price: n });
     $('restore').hidden = f.own && $('restore').hidden;
+    paintCare();
     toast(`انحفظ سعر ${f.name}`);
   };
   const shelf = el('input', { value: f.shelf ?? '', maxLength: 30 });
   shelf.onchange = async () => {
     await editFrame(f, { shelf: shelf.value.trim() });
     $('restore').hidden = f.own && $('restore').hidden;
+    f.shelf = shelf.value.trim();
+    paintCare();
     toast(`انحفظ مكان ${f.name}`);
   };
   const word = el('span', { textContent: f.stock ? 'متوفرة' : 'خلصت' });
@@ -68,6 +75,9 @@ function row(f) {
   sw.setAttribute('aria-label', `${f.name} متوفرة بالمحل`);
   const kill = el('button', { type: 'button', className: 'btn round quiet kill', innerHTML: '<svg class="ic" viewBox="0 0 24 24"><path d="M5 7h14M10 7V5h4v2m-7 0 .8 12h8.400L17 7m-7 4v5m4-5v5"/></svg>'.replace('8.400', '8.4') });
   kill.setAttribute('aria-label', `احذف ${f.name}`);
+  const edit = el('button', { type: 'button', className: 'btn small line edit', textContent: 'عدّل' });
+  edit.setAttribute('aria-label', `عدّل ${f.name}`);
+  edit.onclick = () => openForm(f);
   const li = el('li', { className: `line-item${f.stock ? '' : ' out'}` },
     el('img', { src: f.thumb, alt: '', loading: 'lazy' }),
     el('div', { className: 'who' }, el('h2', { textContent: f.name }), el('p', {}, el('bdi', { textContent: f.model }), `، ${FAMILIES[f.family] ?? ''}، ${f.type === 'sun' ? 'شمسية' : 'نظر'}`)),
@@ -75,7 +85,7 @@ function row(f) {
       el('label', { className: 'cell' }, 'السعر بالدينار', price),
       el('label', { className: 'cell' }, 'المكان', shelf),
       sw),
-    kill);
+    edit, kill);
   sw.onclick = async () => {
     f.stock = !f.stock;
     sw.setAttribute('aria-checked', f.stock);
@@ -85,10 +95,12 @@ function row(f) {
     const all = await allFrames();
     $('count').textContent = `${all.filter((x) => x.stock).length} متوفرة من أصل ${all.length}`;
     if (!f.own) $('restore').hidden = false;
+    paintCare();
   };
   kill.onclick = () => {
     $('askT').textContent = `نحذف ${f.name}؟`;
     $('askP').textContent = f.own ? 'بتنحذف صورتها وبياناتها من هالجهاز وما بترجع. إذا بس خلصت، سكّرها بدل ما تحذفها.' : 'هاي نظارة تجريبية، وبتقدر ترجّعها من آخر الصفحة.';
+    $('askYes').textContent = 'احذفها';
     $('askYes').onclick = async () => {
       await removeFrame(f);
       $('ask').close();
@@ -105,8 +117,9 @@ $('restore').onclick = async () => {
   toast('رجعت النظارات التجريبية');
 };
 
-// ---------- adding one ----------
-let cut = null;
+// ---------- adding or changing one ----------
+let cut = null;         // the new picture, once it is cut out
+let editing = null;     // the frame being changed, or null for a new one
 let fitter = null;
 const tryCtx = $('try').getContext('2d');
 for (const [id, name] of Object.entries(FAMILIES)) $('n-family').append(el('option', { value: id, textContent: name }));
@@ -120,7 +133,7 @@ let looks = 0;
 async function look() {
   const { width: W, height: H } = $('try');
   const pose = drawAvatar(tryCtx, W, H, headOf('oval'), 'short');
-  if (!cut) return;
+  if (!cut && !editing) return;
   const me = ++looks;
   try {
     fitter ??= new Fitter();
@@ -129,7 +142,7 @@ async function look() {
     return;
   }
   fitter.still = true;
-  const frame = { id: cut.id, meta: metaOf(cut, width() ?? 140, Number($('lift').value)), front: cut.urls[0], mask: cut.urls[1], thumb: cut.urls[2] };
+  const frame = !cut ? { ...editing, meta: sized(editing.meta, width() ?? editing.meta.w, Number($('lift').value)) } : { id: cut.id, meta: metaOf(cut, width() ?? 140, Number($('lift').value)), front: cut.urls[0], mask: cut.urls[1], thumb: cut.urls[2] };
   await fitter.wear(frame);
   if (me !== looks) return;
   drawAvatar(tryCtx, W, H, headOf('oval'), 'short');
@@ -141,16 +154,25 @@ function dropCut() {
   cut = null;
 }
 
-$('add').onclick = () => {
+function openForm(f) {
   dropCut();
+  looks++;
+  editing = f;
   $('form').querySelector('form').reset();
   $('form').querySelectorAll('.err').forEach((e) => { e.textContent = ''; });
-  $('liftBox').hidden = true;
-  $('picTip').hidden = false;
-  $('picText').textContent = 'اختار صورة النظارة';
+  $('formT').textContent = f ? `عدّل ${f.name}` : 'ضيف نظارة';
+  $('save').textContent = f ? 'احفظ التعديل' : 'احفظ النظارة';
+  $('liftBox').hidden = !f;
+  $('picTip').hidden = !!f;
+  $('picText').textContent = f ? 'غيّر الصورة' : 'اختار صورة النظارة';
+  if (f) {
+    for (const [id, v] of Object.entries({ name: f.name, model: f.model, price: f.price, shelf: f.shelf ?? '', color: f.color ?? '', width: Math.round(f.meta.w), family: f.family, type: f.type })) $(`n-${id}`).value = v;
+    $('lift').value = f.meta.lift ?? 0;
+  }
   look();
   $('form').showModal();
-};
+}
+$('add').onclick = () => openForm(null);
 $('form').onclose = dropCut;
 
 const PIC_ERRORS = {
@@ -176,7 +198,7 @@ $('pic').onchange = async (e) => {
   } catch (err) {
     console.warn(err);
     $('picErr').textContent = PIC_ERRORS[err.message] ?? 'الصورة ما فتحت. جرّب صورة JPG أو PNG.';
-    $('picText').textContent = cut ? 'غيّر الصورة' : 'اختار صورة النظارة';
+    $('picText').textContent = cut || editing ? 'غيّر الصورة' : 'اختار صورة النظارة';
   }
 };
 $('form').addEventListener('input', (e) => {
@@ -201,23 +223,38 @@ $('form').querySelector('form').onsubmit = async (e) => {
   need('n-model', model, 'اكتب رقم الموديل');
   need('n-price', price !== null, 'اكتب السعر رقم');
   need('n-width', width(), 'العرض بين 100 و170 ملم');
-  $('picErr').textContent = cut ? '' : 'اختار صورة النظارة أول';
-  if (!cut) wrong.unshift($('pic'));
+  $('picErr').textContent = cut || editing ? '' : 'اختار صورة النظارة أول';
+  if (!cut && !editing) wrong.unshift($('pic'));
   if (wrong.length) {
     wrong[0].focus();
     return;
   }
   $('save').disabled = true;
   try {
-    await addFrame({
+    const f = editing;
+    const lift = Number($('lift').value);
+    const words = {
       name, model, price, shelf: $('n-shelf').value.trim(), color: $('n-color').value.trim(),
       family: $('n-family').value, type: $('n-type').value,
-      meta: metaOf(cut, width(), Number($('lift').value)),
+    };
+    const picture = cut && {
+      meta: metaOf(cut, width(), lift),
       frontBlob: cut.blobs[0], maskBlob: cut.blobs[1], thumbBlob: cut.blobs[2],
-    });
+    };
+    if (!f) {
+      await addFrame({ ...words, ...picture });
+    } else if (f.own) {
+      await editFrame(f, picture ? { ...words, ...picture, rev: Date.now() } : { ...words, meta: sized(f.meta, width(), lift) });
+    } else if (picture) {
+      // a demo frame with the shop's own picture becomes the shop's own frame
+      await addFrame({ ...words, ...picture, stock: f.stock });
+      await removeFrame(f);
+    } else {
+      await editFrame(f, { ...words, width: width(), lift });
+    }
     $('form').close();
     await paint();
-    toast(`انضافت ${name}، وصارت المراية تختار منها`);
+    toast(f ? `انحفظت ${name}` : `انضافت ${name}، وصارت المراية تختار منها`);
   } catch (err) {
     console.error(err);
     $('picErr').textContent = 'ما انحفظت النظارة. ممكن ذاكرة المتصفح مليانة أو مفتوح بوضع خاص.';
@@ -226,4 +263,63 @@ $('form').querySelector('form').onsubmit = async (e) => {
   }
 };
 
-paint();
+// ---------- backup and staff code ----------
+function paintCare() {
+  const { backup, changed } = settings();
+  const day = new Date(backup).toLocaleDateString('ar-JO-u-nu-latn', { day: 'numeric', month: 'long', year: 'numeric' });
+  $('backupState').textContent = !backup ? 'ما نزّلت ولا نسخة لسا.' : changed > backup ? `آخر نسخة: ${day}. في تعديلات بعدها.` : `آخر نسخة: ${day}. كل شي محفوظ فيها.`;
+  $('backupState').classList.toggle('due', changed > backup);
+  $('codeP').textContent = hasCode() ? 'الصفحة بتنقفل لحالها بعد 5 دقايق بدون استعمال.' : 'الصفحة مفتوحة لأي حدا. اعمل رمز عشان ما يفتحها الزبون.';
+  $('code').textContent = hasCode() ? 'غيّر الرمز' : 'اعمل رمز';
+}
+$('code').onclick = changeCode;
+
+$('backup').onclick = async () => {
+  try {
+    const u = URL.createObjectURL(await makeBackup());
+    el('a', { href: u, download: `nazarat-${new Date().toLocaleDateString('en-CA')}.json` }).click();
+    setTimeout(() => URL.revokeObjectURL(u), 60e3);
+    backupDone();
+    paintCare();
+    toast('نزلت النسخة على الجهاز');
+  } catch (e) {
+    console.error(e);
+    toast('ما قدرنا نعمل النسخة، جرّب كمان مرة');
+  }
+};
+
+$('bring').onchange = async (e) => {
+  const file = e.target.files[0];
+  e.target.value = '';
+  if (!file) return;
+  let b;
+  try {
+    b = await readBackup(file);
+  } catch (err) {
+    console.warn(err);
+    toast('هالملف مش نسخة من المراية');
+    return;
+  }
+  $('askT').textContent = 'نرجّع هالنسخة؟';
+  $('askP').textContent = `فيها ${b.frames.length} من نظاراتك المضافة، مع الأسعار والأماكن وقتها. الأسعار الحالية بتتغيّر للي بالنسخة، والنظارات اللي ضفتها بعدها بتضل.`;
+  $('askYes').textContent = 'رجّعها';
+  $('askYes').onclick = async () => {
+    $('ask').close();
+    try {
+      await useBackup(b);
+      $('shop').value = settings().shop;
+      await paint();
+      toast('رجعت النسخة');
+    } catch (err) {
+      console.error(err);
+      toast('ما رجعت النسخة. ممكن ذاكرة المتصفح مليانة');
+    }
+  };
+  $('ask').showModal();
+};
+
+register();
+guard(() => {
+  $('page').hidden = false;
+  paint();
+});

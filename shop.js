@@ -1,6 +1,12 @@
 // Built by tools/build.py from js/. Edit the files there.
 (() => {
 'use strict';
+const BUILD = window.BUILD = 'b30a364181';
+if (document.documentElement.dataset.build !== BUILD && location.protocol.startsWith('http') && sessionStorage.getItem(`fresh:${location.pathname}`) !== BUILD) {
+  sessionStorage.setItem(`fresh:${location.pathname}`, BUILD);
+  fetch(location.href, { cache: 'reload' }).finally(() => location.reload());
+  return;
+}
 const $m = {};
 // ---- js/catalog.js ----
 $m.catalog = (() => {
@@ -27,20 +33,21 @@ const FAMILIES = {
   hex: 'سداسية',
   rimless: 'بدون إطار',
   butterfly: 'كبيرة',
+  shield: 'عدسة وحدة',
 };
 
 // How well each family balances each face shape, 0 to 1.
 const AFFINITY = {
-  oval: { rect: .80, square: .86, wayfarer: .95, round: .76, panto: .88, oval: .60, cat: .85, aviator: .90, brow: .84, hex: .80, rimless: .70, butterfly: .74 },
-  round: { rect: 1, square: .90, wayfarer: .93, round: .18, panto: .40, oval: .28, cat: .86, aviator: .56, brow: .84, hex: .80, rimless: .50, butterfly: .48 },
-  square: { rect: .34, square: .18, wayfarer: .48, round: 1, panto: .96, oval: .90, cat: .68, aviator: .85, brow: .52, hex: .54, rimless: .75, butterfly: .58 },
-  heart: { rect: .60, square: .54, wayfarer: .64, round: .84, panto: 1, oval: .86, cat: .38, aviator: .90, brow: .34, hex: .70, rimless: .94, butterfly: .48 },
-  long: { rect: .34, square: 1, wayfarer: .90, round: .74, panto: .80, oval: .34, cat: .60, aviator: .80, brow: .92, hex: .75, rimless: .40, butterfly: .99 },
+  oval: { rect: .80, square: .86, wayfarer: .95, round: .76, panto: .88, oval: .60, cat: .85, aviator: .90, brow: .84, hex: .80, rimless: .70, butterfly: .74, shield: .72 },
+  round: { rect: 1, square: .90, wayfarer: .93, round: .18, panto: .40, oval: .28, cat: .86, aviator: .56, brow: .84, hex: .80, rimless: .50, butterfly: .48, shield: .62 },
+  square: { rect: .34, square: .18, wayfarer: .48, round: 1, panto: .96, oval: .90, cat: .68, aviator: .85, brow: .52, hex: .54, rimless: .75, butterfly: .58, shield: .50 },
+  heart: { rect: .60, square: .54, wayfarer: .64, round: .84, panto: 1, oval: .86, cat: .38, aviator: .90, brow: .34, hex: .70, rimless: .94, butterfly: .48, shield: .46 },
+  long: { rect: .34, square: 1, wayfarer: .90, round: .74, panto: .80, oval: .34, cat: .60, aviator: .80, brow: .92, hex: .75, rimless: .40, butterfly: .99, shield: .86 },
 };
 
 const GROUP = {
   rect: 'flat', square: 'angular', wayfarer: 'angular', hex: 'angular', brow: 'brow',
-  round: 'curved', panto: 'curved', oval: 'small', cat: 'cat', aviator: 'aviator', rimless: 'rimless', butterfly: 'big',
+  round: 'curved', panto: 'curved', oval: 'small', cat: 'cat', aviator: 'aviator', rimless: 'rimless', butterfly: 'big', shield: 'shield',
 };
 
 const REASONS = {
@@ -54,6 +61,7 @@ const REASONS = {
     aviator: 'نزلتها بتمشي مع خط الخد عندك.',
     rimless: 'خفيفة وبتخلي ملامحك هي اللي تبين.',
     big: 'كبيرة وبتغطي جزء من الوجه، ستايل واضح.',
+    shield: 'عدسة وحدة عريضة، ستايل رياضي جريء على وجه متوازن.',
   },
   round: {
     flat: 'خطوطها المستقيمة بتعطي وجهك تحديد وبتطوّله شوي.',
@@ -65,6 +73,7 @@ const REASONS = {
     aviator: 'نازلة لتحت، فبتبرز الخدود أكثر.',
     rimless: 'خفيفة، بس ما بتعطي تحديد للوجه.',
     big: 'كبيرة وبتغطي الخدود، فالوجه بيبين أقصر.',
+    shield: 'خطها المستقيم من فوق بيعطي وجهك تحديد.',
   },
   square: {
     flat: 'خطوطها مستقيمة مثل الفك، فبتزيد الزوايا.',
@@ -76,6 +85,7 @@ const REASONS = {
     aviator: 'نزلتها الناعمة بتخفف من عرض الفك.',
     rimless: 'خفيفة وما بتزيد على زوايا الوجه.',
     big: 'عريضة من فوق، فبتوازن عرض الفك.',
+    shield: 'عريضة ومستقيمة، فبتبرز زوايا الوجه.',
   },
   heart: {
     flat: 'خطها المستقيم مقبول، والأحسن يكون لونها فاتح.',
@@ -87,6 +97,7 @@ const REASONS = {
     aviator: 'أعرض من تحت، فبتوازن الذقن الناعم.',
     rimless: 'خفيفة من فوق وما بتثقّل على الجبين.',
     big: 'كبيرة وثقيلة على وجه ذقنه ناعم.',
+    shield: 'عريضة من فوق، فبتبرز الجبين.',
   },
   long: {
     flat: 'قليلة الارتفاع، فبتخلي الوجه يبين أطول.',
@@ -98,6 +109,7 @@ const REASONS = {
     aviator: 'عدستها النازلة بتغطي جزء من طول الوجه.',
     rimless: 'خفيفة، فما بتقصّر طول الوجه.',
     big: 'كبيرة وعالية، فبتوازن طول الوجه.',
+    shield: 'بتقطع طول الوجه بخط عريض واحد.',
   },
 };
 
@@ -130,22 +142,26 @@ function choose(frames, shape, faceMm) {
 
 // Demo stock: names, prices and shelves are made up for the trial.
 const STOCK = [
-  { id: 'w101', name: 'عمّان', model: 'W-101', family: 'wayfarer', type: 'optical', color: 'أسود', price: 45, shelf: 'رف 1' },
-  { id: 'w102', name: 'يافا', model: 'W-102', family: 'panto', type: 'optical', color: 'بني مرقّط', price: 48, shelf: 'رف 1' },
-  { id: 'w103', name: 'مادبا', model: 'W-103', family: 'round', type: 'optical', color: 'ذهبي', price: 42, shelf: 'رف 1' },
-  { id: 'w104', name: 'الكرك', model: 'W-104', family: 'rect', type: 'optical', color: 'رصاصي معدني', price: 38, shelf: 'رف 1' },
-  { id: 'w105', name: 'رم', model: 'W-105', family: 'square', type: 'optical', color: 'شفاف', price: 46, shelf: 'رف 2' },
-  { id: 'w106', name: 'عكا', model: 'W-106', family: 'cat', type: 'optical', color: 'خمري', price: 50, shelf: 'رف 2' },
-  { id: 'w107', name: 'السلط', model: 'W-107', family: 'brow', type: 'optical', color: 'أسود وذهبي', price: 52, shelf: 'رف 2' },
-  { id: 'w108', name: 'البترا', model: 'W-108', family: 'hex', type: 'optical', color: 'ذهبي وردي', price: 44, shelf: 'رف 2' },
-  { id: 'w109', name: 'ضانا', model: 'W-109', family: 'rimless', type: 'optical', color: 'فضي', price: 60, shelf: 'رف 3' },
-  { id: 'w110', name: 'عجلون', model: 'W-110', family: 'oval', type: 'optical', color: 'كحلي', price: 40, shelf: 'رف 3' },
-  { id: 'w111', name: 'إربد', model: 'W-111', family: 'rect', type: 'optical', color: 'أخضر غامق', price: 39, shelf: 'رف 3' },
-  { id: 's201', name: 'العقبة', model: 'S-201', family: 'aviator', type: 'sun', color: 'ذهبي وعدسة خضرا', price: 55, shelf: 'رف 4' },
-  { id: 's202', name: 'حيفا', model: 'S-202', family: 'wayfarer', type: 'sun', color: 'بني مرقّط', price: 58, shelf: 'رف 4' },
-  { id: 's203', name: 'نابلس', model: 'S-203', family: 'butterfly', type: 'sun', color: 'أسود متدرّج', price: 62, shelf: 'رف 4' },
-  { id: 's204', name: 'جرش', model: 'S-204', family: 'round', type: 'sun', color: 'أسود وعدسة زرقا', price: 49, shelf: 'رف 5' },
-  { id: 's205', name: 'الأزرق', model: 'S-205', family: 'square', type: 'sun', color: 'زيتي', price: 57, shelf: 'رف 5' },
+  { id: 'n301', name: 'نوفا', model: 'N-301', family: 'square', type: 'optical', color: 'أسود لامع', price: 65, shelf: 'رف 1' },
+  { id: 'n302', name: 'كراميل', model: 'N-302', family: 'panto', type: 'optical', color: 'كراميل شفاف', price: 62, shelf: 'رف 1' },
+  { id: 'n303', name: 'فيغا', model: 'N-303', family: 'rect', type: 'optical', color: 'خمري', price: 58, shelf: 'رف 1' },
+  { id: 'n304', name: 'لينو', model: 'N-304', family: 'oval', type: 'optical', color: 'فضي', price: 52, shelf: 'رف 1' },
+  { id: 'n305', name: 'أوكتا', model: 'N-305', family: 'hex', type: 'optical', color: 'ذهبي', price: 60, shelf: 'رف 2' },
+  { id: 'n306', name: 'ضباب', model: 'N-306', family: 'wayfarer', type: 'optical', color: 'رمادي شفاف', price: 64, shelf: 'رف 2' },
+  { id: 'n307', name: 'هافانا', model: 'N-307', family: 'square', type: 'optical', color: 'بني مرقّط', price: 68, shelf: 'رف 2' },
+  { id: 'n308', name: 'ليلك', model: 'N-308', family: 'cat', type: 'optical', color: 'ليلكي شفاف', price: 62, shelf: 'رف 2' },
+  { id: 'n309', name: 'أير', model: 'N-309', family: 'rimless', type: 'optical', color: 'ذهبي بدون إطار', price: 75, shelf: 'رف 3' },
+  { id: 'n310', name: 'تيتان', model: 'N-310', family: 'aviator', type: 'optical', color: 'رصاصي غامق', price: 70, shelf: 'رف 3' },
+  { id: 'n311', name: 'ميرا', model: 'N-311', family: 'round', type: 'optical', color: 'أخضر شفاف', price: 60, shelf: 'رف 3' },
+  { id: 'n312', name: 'سيغما', model: 'N-312', family: 'brow', type: 'optical', color: 'كحلي وفضي', price: 66, shelf: 'رف 3' },
+  { id: 's401', name: 'موناكو', model: 'S-401', family: 'rect', type: 'sun', color: 'أسود وعدسة رمادي', price: 72, shelf: 'رف 4' },
+  { id: 's402', name: 'رمال', model: 'S-402', family: 'oval', type: 'sun', color: 'رملي وعدسة زرقا', price: 68, shelf: 'رف 4' },
+  { id: 's403', name: 'نيترو', model: 'S-403', family: 'shield', type: 'sun', color: 'أسود وعدسة خمري', price: 85, shelf: 'رف 4' },
+  { id: 's404', name: 'أركتيك', model: 'S-404', family: 'shield', type: 'sun', color: 'أبيض وعدسة مراية زرقا', price: 89, shelf: 'رف 4' },
+  { id: 's405', name: 'كهرمان', model: 'S-405', family: 'aviator', type: 'sun', color: 'برتقالي شفاف وعدسة عسلي', price: 78, shelf: 'رف 5' },
+  { id: 's406', name: 'كاتيا', model: 'S-406', family: 'cat', type: 'sun', color: 'بني مرقّط وعدسة خضرا', price: 74, shelf: 'رف 5' },
+  { id: 's407', name: 'روزا', model: 'S-407', family: 'hex', type: 'sun', color: 'ذهبي وردي وعدسة وردي', price: 70, shelf: 'رف 5' },
+  { id: 's408', name: 'ديفا', model: 'S-408', family: 'butterfly', type: 'sun', color: 'أسود متدرّج', price: 76, shelf: 'رف 5' },
 ];
 
 return { SHAPES, FAMILIES, reason, sizeFit, choose, STOCK };
@@ -158,7 +174,7 @@ $m.store = (() => {
 const { STOCK } = $m.catalog;
 
 const KEY = 'wasla-mirror';
-const EMPTY = { shop: '', edits: {}, removed: [] };
+const EMPTY = { shop: '', edits: {}, removed: [], backup: 0, changed: 0 };
 
 function settings() {
   try {
@@ -171,9 +187,11 @@ function settings() {
 function write(next) {
   localStorage.setItem(KEY, JSON.stringify(next));
 }
+/** Remembers that there is something the last backup does not have. */
+const touch = () => write({ ...settings(), changed: Date.now() });
 
-const shopName = () => settings().shop || 'اسم محلك هون';
-const setShopName = (shop) => write({ ...settings(), shop: shop.trim().slice(0, 40) });
+const shopName = () => settings().shop || 'مراية النظارات';
+const setShopName = (shop) => write({ ...settings(), shop: shop.trim().slice(0, 40), changed: Date.now() });
 
 // ---- IndexedDB, one store ----
 let dbp;
@@ -203,19 +221,27 @@ let pack;
 function demoPack() {
   pack ??= new Promise((ok, no) => {
     const s = document.createElement('script');
-    s.src = 'frames/frames.js';
+    s.src = `frames/pack.js${window.BUILD ? `?v=${window.BUILD}` : ''}`;
     s.onload = () => ok(window.DEMO_FRAMES);
-    s.onerror = () => no(new Error('frames/frames.js'));
+    s.onerror = () => no(new Error('frames/pack.js'));
     document.head.append(s);
   });
   pack.catch(() => { pack = undefined; });
   return pack;
 }
 const urls = new Map();
-function url(id, part, blob) {
-  const k = `${id}:${part}`;
+function url(f, part, blob) {
+  const k = `${f.id}:${f.rev ?? 0}:${part}`;   // a new picture gets a new rev
   if (!urls.has(k)) urls.set(k, URL.createObjectURL(blob));
   return urls.get(k);
+}
+
+/** The same measurements for another real width, or moved up or down the face. */
+function sized(meta, width = meta.w, lift = meta.lift ?? 0) {
+  const k = width / meta.w;
+  const m = { ...meta, lift };
+  for (const p of ['w', 'imgW', 'imgH', 'pivotY', 'hingeY', 'lensH']) m[p] = meta[p] * k;
+  return m;
 }
 
 /** Every frame the shop has, demo ones first, newest additions on top. */
@@ -225,7 +251,7 @@ async function allFrames() {
   const demo = STOCK.filter((f) => !s.removed.includes(f.id)).map((f) => ({
     stock: true, ...f, ...s.edits[f.id],
     ...m[f.id],
-  }));
+  })).map((f) => ({ ...f, meta: sized(f.meta, f.width, f.lift) }));
   let own = [];
   try {
     own = (await tx('readonly', (o) => o.getAll())) ?? [];
@@ -236,7 +262,7 @@ async function allFrames() {
   return [
     ...own.map((f) => ({
       ...f, own: true,
-      front: url(f.id, 'f', f.frontBlob), mask: url(f.id, 'm', f.maskBlob), thumb: url(f.id, 't', f.thumbBlob),
+      front: url(f, 'f', f.frontBlob), mask: url(f, 'm', f.maskBlob), thumb: url(f, 't', f.thumbBlob),
     })),
     ...demo,
   ];
@@ -251,11 +277,14 @@ async function editFrame(frame, change) {
     s.edits[frame.id] = { ...s.edits[frame.id], ...change };
     write(s);
   }
+  touch();
 }
 
 async function addFrame(record) {
   const id = `own-${Date.now().toString(36)}`;
   await tx('readwrite', (o) => o.put({ id, added: Date.now(), stock: true, ...record }));
+  navigator.storage?.persist?.().catch(() => {});   // ask the browser not to clear the shop's frames
+  touch();
   return id;
 }
 
@@ -266,14 +295,67 @@ async function removeFrame(frame) {
     const s = settings();
     write({ ...s, removed: [...new Set([...s.removed, frame.id])] });
   }
+  touch();
 }
 
 /** Puts the demo frames back as they came; frames the shop added stay. */
 function restoreDemo() {
-  write({ ...settings(), edits: {}, removed: [] });
+  write({ ...settings(), edits: {}, removed: [], changed: Date.now() });
 }
 
-return { settings, shopName, setShopName, allFrames, editFrame, addFrame, removeFrame, restoreDemo };
+// ---- backup file ----
+const BLOBS = ['frontBlob', 'maskBlob', 'thumbBlob'];
+const toText = (blob) => new Promise((ok, no) => {
+  const r = new FileReader();
+  r.onload = () => ok(r.result);
+  r.onerror = () => no(r.error);
+  r.readAsDataURL(blob);
+});
+function toBlob(text) {
+  const m = /^data:(image\/(?:webp|png|jpeg));base64,([A-Za-z0-9+/=]+)$/.exec(text);
+  if (!m) throw new Error('backup');
+  const raw = atob(m[2]);
+  const b = new Uint8Array(raw.length);
+  for (let i = 0; i < raw.length; i++) b[i] = raw.charCodeAt(i);
+  return new Blob([b], { type: m[1] });
+}
+
+/** Everything the shop entered, pictures included, as one file. The staff code stays out. */
+async function makeBackup() {
+  const { shop, edits, removed } = settings();
+  const own = (await tx('readonly', (o) => o.getAll())) ?? [];
+  const frames = await Promise.all(own.map(async (f) => {
+    const out = { ...f };
+    for (const b of BLOBS) out[b] = await toText(f[b]);
+    return out;
+  }));
+  return new Blob([JSON.stringify({ kind: KEY, version: 1, at: Date.now(), shop, edits, removed, frames })], { type: 'application/json' });
+}
+const backupDone = () => write({ ...settings(), backup: Date.now() });
+
+/** Reads and checks a backup file without changing anything. */
+async function readBackup(file) {
+  const d = JSON.parse(await file.text());
+  const plain = (o) => o && typeof o === 'object' && !Array.isArray(o);
+  if (d?.kind !== KEY || d.version !== 1 || !Array.isArray(d.frames) || !plain(d.edits) || !Array.isArray(d.removed)) throw new Error('backup');
+  const frames = d.frames.map((f) => {
+    if (typeof f.id !== 'string' || typeof f.name !== 'string' || !Number.isFinite(f.price) || !Number.isFinite(f.meta?.w)) throw new Error('backup');
+    const out = { ...f };
+    for (const b of BLOBS) out[b] = toBlob(f[b]);
+    return out;
+  });
+  return { shop: String(d.shop ?? '').slice(0, 40), edits: d.edits, removed: d.removed.map(String), frames, at: d.at };
+}
+
+/** Puts a backup in: its frames replace the ones with the same id, others stay. */
+async function useBackup(b) {
+  await tx('readwrite', (o) => {
+    for (const f of b.frames) o.put({ ...f, rev: Date.now() });
+  });
+  write({ ...settings(), shop: b.shop, edits: b.edits, removed: b.removed, changed: Date.now() });
+}
+
+return { settings, shopName, setShopName, sized, allFrames, editFrame, addFrame, removeFrame, restoreDemo, makeBackup, backupDone, readBackup, useBackup };
 })();
 
 // ---- js/cutout.js ----
@@ -1158,7 +1240,8 @@ class Fitter {
   }
 
   load(frame) {
-    if (!this.cache.has(frame.id)) {
+    const key = `${frame.id}:${frame.rev ?? 0}`;
+    if (!this.cache.has(key)) {
       const get = (src) => new Promise((ok, no) => {
         const i = new Image();
         i.onload = () => ok(i);
@@ -1174,10 +1257,10 @@ class Fitter {
         x.drawImage(t, 4, 2, c.width - 8, c.height - 4);
         return { front: this.texture(f), mask: this.texture(m), shadow: this.texture(c) };
       });
-      job.catch(() => this.cache.delete(frame.id));
-      this.cache.set(frame.id, job);
+      job.catch(() => this.cache.delete(key));
+      this.cache.set(key, job);
     }
-    return this.cache.get(frame.id);
+    return this.cache.get(key);
   }
 
   /** Shows this frame once its pictures are ready; the last call wins. */
@@ -1420,13 +1503,183 @@ class Fitter {
 return { Fitter };
 })();
 
+// ---- js/lock.js ----
+$m.lock = (() => {
+// The staff code in front of the shop page. It keeps customers at the same
+// screen out of the prices; it is not protection from someone with dev tools.
+const KEY = 'wasla-lock';
+const IDLE = 5 * 60e3;
+const TRIES = 5;
+const WAIT = 30e3;
+
+const $ = (id) => document.getElementById(id);
+const read = () => {
+  try {
+    return JSON.parse(localStorage.getItem(KEY)) || {};
+  } catch {
+    return {};
+  }
+};
+const write = (o) => localStorage.setItem(KEY, JSON.stringify(o));
+const digits = (s) => s.replace(/[٠-٩]/g, (d) => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/\D/g, '');
+async function hash(salt, code) {
+  const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`${salt}:${code}`));
+  return [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, '0')).join('');
+}
+const random = (n) => [...crypto.getRandomValues(new Uint32Array(n))].map((x) => x % 10).join('');
+
+const hasCode = () => !!read().pin;
+
+let mode = 'enter';     // enter | recover | make | keep
+let open = false;       // the shop page may be seen
+let onOpen = () => {};
+
+const TEXT = {
+  enter: { t: 'رمز الموظفين', p: 'صفحة المحل للموظفين بس.', go: 'ادخل', alt: 'نسيت الرمز؟' },
+  recover: { t: 'نسيت الرمز؟', p: 'اكتب رقم الاسترجاع (8 أرقام) اللي طلعلك لما عملت الرمز.', go: 'كمّل', alt: 'رجوع' },
+  make: { t: 'اعمل رمز للموظفين', p: '4 أرقام بتحمي الأسعار والنظارات من أي زبون واقف قدام الشاشة.', go: 'احفظ الرمز', alt: 'كمّل بدون رمز' },
+  keep: { t: 'اكتب هالرقم عندك', p: 'إذا نسيت الرمز، هاد الرقم الوحيد اللي بيرجّعك. ما رح يطلع مرة ثانية.', go: 'كتبته', alt: '' },
+};
+
+function show(next) {
+  mode = next;
+  const t = TEXT[mode];
+  $('lockT').textContent = t.t;
+  $('lockP').textContent = t.p;
+  $('lockGo').textContent = t.go;
+  $('lockAlt').textContent = mode === 'make' && open ? 'إلغاء' : t.alt;
+  $('lockAlt').hidden = !t.alt;
+  $('lockErr').textContent = '';
+  $('lockBox').hidden = mode === 'keep';
+  $('lockRec').hidden = mode !== 'keep';
+  const i = $('lockIn');
+  i.value = '';
+  i.maxLength = mode === 'recover' ? 8 : 4;
+  i.setAttribute('aria-label', mode === 'recover' ? 'رقم الاسترجاع' : 'الرمز');
+  i.type = mode === 'make' || mode === 'recover' ? 'text' : 'password';
+  if (!$('lock').open) $('lock').showModal();
+  if (mode !== 'keep') i.focus();
+}
+
+function enter() {
+  open = true;
+  $('lock').close();
+  onOpen();
+}
+
+function lockNow() {
+  if (!hasCode()) return;
+  open = false;
+  show('enter');
+}
+
+async function submit() {
+  const code = digits($('lockIn').value);
+  const s = read();
+  if (mode === 'keep') {
+    $('lockRec').textContent = '';
+    enter();
+    return;
+  }
+  if (mode === 'make') {
+    if (code.length !== 4) {
+      $('lockErr').textContent = 'الرمز لازم يكون 4 أرقام';
+      return;
+    }
+    const salt = random(12);
+    const rec = random(8);
+    write({ salt, pin: await hash(salt, code), rec: await hash(salt, rec) });
+    show('keep');
+    $('lockRec').textContent = `${rec.slice(0, 4)} ${rec.slice(4)}`;
+    return;
+  }
+  const left = (s.until ?? 0) - Date.now();
+  if (left > 0) {
+    $('lockErr').textContent = `استنى ${Math.ceil(left / 1000)} ثانية وجرّب كمان مرة`;
+    return;
+  }
+  const good = await hash(s.salt, code) === (mode === 'recover' ? s.rec : s.pin);
+  if (good) {
+    write({ ...s, bad: 0, until: 0 });
+    if (mode === 'recover') show('make');
+    else enter();
+    return;
+  }
+  const bad = (s.bad ?? 0) + 1;
+  write({ ...s, bad: bad % TRIES, until: bad >= TRIES ? Date.now() + WAIT : 0 });
+  $('lockErr').textContent = bad >= TRIES ? 'غلط 5 مرات. استنى نص دقيقة وجرّب كمان مرة' : 'الرمز غلط، جرّب كمان مرة';
+  $('lockIn').value = '';
+  $('lockIn').focus();
+}
+
+function other() {
+  if (mode === 'enter') show('recover');
+  else if (mode === 'recover') show('enter');
+  else if (open) $('lock').close();
+  else if (hasCode()) show('enter');
+  else {
+    write({ ...read(), skip: true });
+    enter();
+  }
+}
+
+/** Asks for a new code; called from inside the page. */
+const changeCode = () => show('make');
+
+/** Calls `then` every time the page may be seen. */
+function guard(then) {
+  onOpen = then;
+  $('lockForm').onsubmit = (e) => {
+    e.preventDefault();
+    submit();
+  };
+  $('lockAlt').onclick = other;
+  $('lock').addEventListener('cancel', (e) => { if (!open) e.preventDefault(); });
+  // a second Esc closes a dialog whatever the page says, so put it back
+  $('lock').addEventListener('close', () => { if (!open) show(hasCode() ? 'enter' : 'make'); });
+  if (hasCode()) show('enter');
+  else if (read().skip) enter();
+  else show('make');
+  let touched = Date.now();
+  for (const t of ['pointerdown', 'keydown', 'wheel']) addEventListener(t, () => { touched = Date.now(); }, { passive: true });
+  setInterval(() => { if (open && Date.now() - touched > IDLE) lockNow(); }, 5000);
+  addEventListener('pageshow', (e) => { if (e.persisted) lockNow(); });
+}
+
+return { hasCode, changeCode, guard };
+})();
+
+// ---- js/offline.js ----
+$m.offline = (() => {
+// Keeps the site and the face reader on this device, so the mirror also works
+// when the shop's internet is down. The work itself is in tools/sw.js.
+const FAR = /^https:\/\/(cdn\.jsdelivr\.net|storage\.googleapis\.com|fonts\.googleapis\.com|fonts\.gstatic\.com)\//;
+
+function register() {
+  if (!('serviceWorker' in navigator) || !location.protocol.startsWith('http')) return;
+  navigator.serviceWorker.register('sw.js').catch((e) => console.warn('offline copy unavailable', e));
+}
+
+/** Hands over what this page has loaded from other hosts, for the next visit without internet. */
+async function keepLoaded() {
+  if (!('serviceWorker' in navigator) || !location.protocol.startsWith('http')) return;
+  const { active } = await navigator.serviceWorker.ready;
+  const urls = performance.getEntriesByType('resource').map((r) => r.name).filter((u) => FAR.test(u));
+  active?.postMessage({ keep: [...new Set(urls)] });
+}
+
+return { register, keepLoaded };
+})();
+
 // ---- js/shop.js ----
 $m.shop = (() => {
 const { FAMILIES } = $m.catalog;
-const { addFrame, allFrames, editFrame, removeFrame, restoreDemo, setShopName, settings } = $m.store;
+const { addFrame, allFrames, backupDone, editFrame, makeBackup, readBackup, removeFrame, restoreDemo, setShopName, settings, sized, useBackup } = $m.store;
 const { cutout, metaOf, blobOf } = $m.cutout;
 const { drawAvatar, headOf } = $m.avatar;
 const { Fitter } = $m.fitter;
+const { changeCode, guard, hasCode } = $m.lock;
+const { register } = $m.offline;
 
 const $ = (id) => document.getElementById(id);
 const el = (tag, props = {}, ...kids) => {
@@ -1451,6 +1704,7 @@ document.querySelectorAll('[data-close]').forEach((b) => { b.onclick = () => b.c
 $('shop').value = settings().shop;
 $('shop').onchange = (e) => {
   setShopName(e.target.value);
+  paintCare();
   toast('انحفظ اسم المحل');
 };
 
@@ -1463,6 +1717,7 @@ async function paint() {
   if (!frames.length) $('list').append(el('li', { className: 'empty', textContent: 'ما في نظارات بعد. ضيف أول نظارة بصورتها وسعرها، والمراية بتبلش تختار منها.' }));
   const s = settings();
   $('restore').hidden = !Object.keys(s.edits).length && !s.removed.length;
+  paintCare();
 }
 
 function row(f) {
@@ -1477,12 +1732,15 @@ function row(f) {
     f.price = price.value = n;
     await editFrame(f, { price: n });
     $('restore').hidden = f.own && $('restore').hidden;
+    paintCare();
     toast(`انحفظ سعر ${f.name}`);
   };
   const shelf = el('input', { value: f.shelf ?? '', maxLength: 30 });
   shelf.onchange = async () => {
     await editFrame(f, { shelf: shelf.value.trim() });
     $('restore').hidden = f.own && $('restore').hidden;
+    f.shelf = shelf.value.trim();
+    paintCare();
     toast(`انحفظ مكان ${f.name}`);
   };
   const word = el('span', { textContent: f.stock ? 'متوفرة' : 'خلصت' });
@@ -1492,6 +1750,9 @@ function row(f) {
   sw.setAttribute('aria-label', `${f.name} متوفرة بالمحل`);
   const kill = el('button', { type: 'button', className: 'btn round quiet kill', innerHTML: '<svg class="ic" viewBox="0 0 24 24"><path d="M5 7h14M10 7V5h4v2m-7 0 .8 12h8.400L17 7m-7 4v5m4-5v5"/></svg>'.replace('8.400', '8.4') });
   kill.setAttribute('aria-label', `احذف ${f.name}`);
+  const edit = el('button', { type: 'button', className: 'btn small line edit', textContent: 'عدّل' });
+  edit.setAttribute('aria-label', `عدّل ${f.name}`);
+  edit.onclick = () => openForm(f);
   const li = el('li', { className: `line-item${f.stock ? '' : ' out'}` },
     el('img', { src: f.thumb, alt: '', loading: 'lazy' }),
     el('div', { className: 'who' }, el('h2', { textContent: f.name }), el('p', {}, el('bdi', { textContent: f.model }), `، ${FAMILIES[f.family] ?? ''}، ${f.type === 'sun' ? 'شمسية' : 'نظر'}`)),
@@ -1499,7 +1760,7 @@ function row(f) {
       el('label', { className: 'cell' }, 'السعر بالدينار', price),
       el('label', { className: 'cell' }, 'المكان', shelf),
       sw),
-    kill);
+    edit, kill);
   sw.onclick = async () => {
     f.stock = !f.stock;
     sw.setAttribute('aria-checked', f.stock);
@@ -1509,10 +1770,12 @@ function row(f) {
     const all = await allFrames();
     $('count').textContent = `${all.filter((x) => x.stock).length} متوفرة من أصل ${all.length}`;
     if (!f.own) $('restore').hidden = false;
+    paintCare();
   };
   kill.onclick = () => {
     $('askT').textContent = `نحذف ${f.name}؟`;
     $('askP').textContent = f.own ? 'بتنحذف صورتها وبياناتها من هالجهاز وما بترجع. إذا بس خلصت، سكّرها بدل ما تحذفها.' : 'هاي نظارة تجريبية، وبتقدر ترجّعها من آخر الصفحة.';
+    $('askYes').textContent = 'احذفها';
     $('askYes').onclick = async () => {
       await removeFrame(f);
       $('ask').close();
@@ -1529,8 +1792,9 @@ $('restore').onclick = async () => {
   toast('رجعت النظارات التجريبية');
 };
 
-// ---------- adding one ----------
-let cut = null;
+// ---------- adding or changing one ----------
+let cut = null;         // the new picture, once it is cut out
+let editing = null;     // the frame being changed, or null for a new one
 let fitter = null;
 const tryCtx = $('try').getContext('2d');
 for (const [id, name] of Object.entries(FAMILIES)) $('n-family').append(el('option', { value: id, textContent: name }));
@@ -1544,7 +1808,7 @@ let looks = 0;
 async function look() {
   const { width: W, height: H } = $('try');
   const pose = drawAvatar(tryCtx, W, H, headOf('oval'), 'short');
-  if (!cut) return;
+  if (!cut && !editing) return;
   const me = ++looks;
   try {
     fitter ??= new Fitter();
@@ -1553,7 +1817,7 @@ async function look() {
     return;
   }
   fitter.still = true;
-  const frame = { id: cut.id, meta: metaOf(cut, width() ?? 140, Number($('lift').value)), front: cut.urls[0], mask: cut.urls[1], thumb: cut.urls[2] };
+  const frame = !cut ? { ...editing, meta: sized(editing.meta, width() ?? editing.meta.w, Number($('lift').value)) } : { id: cut.id, meta: metaOf(cut, width() ?? 140, Number($('lift').value)), front: cut.urls[0], mask: cut.urls[1], thumb: cut.urls[2] };
   await fitter.wear(frame);
   if (me !== looks) return;
   drawAvatar(tryCtx, W, H, headOf('oval'), 'short');
@@ -1565,16 +1829,25 @@ function dropCut() {
   cut = null;
 }
 
-$('add').onclick = () => {
+function openForm(f) {
   dropCut();
+  looks++;
+  editing = f;
   $('form').querySelector('form').reset();
   $('form').querySelectorAll('.err').forEach((e) => { e.textContent = ''; });
-  $('liftBox').hidden = true;
-  $('picTip').hidden = false;
-  $('picText').textContent = 'اختار صورة النظارة';
+  $('formT').textContent = f ? `عدّل ${f.name}` : 'ضيف نظارة';
+  $('save').textContent = f ? 'احفظ التعديل' : 'احفظ النظارة';
+  $('liftBox').hidden = !f;
+  $('picTip').hidden = !!f;
+  $('picText').textContent = f ? 'غيّر الصورة' : 'اختار صورة النظارة';
+  if (f) {
+    for (const [id, v] of Object.entries({ name: f.name, model: f.model, price: f.price, shelf: f.shelf ?? '', color: f.color ?? '', width: Math.round(f.meta.w), family: f.family, type: f.type })) $(`n-${id}`).value = v;
+    $('lift').value = f.meta.lift ?? 0;
+  }
   look();
   $('form').showModal();
-};
+}
+$('add').onclick = () => openForm(null);
 $('form').onclose = dropCut;
 
 const PIC_ERRORS = {
@@ -1600,7 +1873,7 @@ $('pic').onchange = async (e) => {
   } catch (err) {
     console.warn(err);
     $('picErr').textContent = PIC_ERRORS[err.message] ?? 'الصورة ما فتحت. جرّب صورة JPG أو PNG.';
-    $('picText').textContent = cut ? 'غيّر الصورة' : 'اختار صورة النظارة';
+    $('picText').textContent = cut || editing ? 'غيّر الصورة' : 'اختار صورة النظارة';
   }
 };
 $('form').addEventListener('input', (e) => {
@@ -1625,23 +1898,38 @@ $('form').querySelector('form').onsubmit = async (e) => {
   need('n-model', model, 'اكتب رقم الموديل');
   need('n-price', price !== null, 'اكتب السعر رقم');
   need('n-width', width(), 'العرض بين 100 و170 ملم');
-  $('picErr').textContent = cut ? '' : 'اختار صورة النظارة أول';
-  if (!cut) wrong.unshift($('pic'));
+  $('picErr').textContent = cut || editing ? '' : 'اختار صورة النظارة أول';
+  if (!cut && !editing) wrong.unshift($('pic'));
   if (wrong.length) {
     wrong[0].focus();
     return;
   }
   $('save').disabled = true;
   try {
-    await addFrame({
+    const f = editing;
+    const lift = Number($('lift').value);
+    const words = {
       name, model, price, shelf: $('n-shelf').value.trim(), color: $('n-color').value.trim(),
       family: $('n-family').value, type: $('n-type').value,
-      meta: metaOf(cut, width(), Number($('lift').value)),
+    };
+    const picture = cut && {
+      meta: metaOf(cut, width(), lift),
       frontBlob: cut.blobs[0], maskBlob: cut.blobs[1], thumbBlob: cut.blobs[2],
-    });
+    };
+    if (!f) {
+      await addFrame({ ...words, ...picture });
+    } else if (f.own) {
+      await editFrame(f, picture ? { ...words, ...picture, rev: Date.now() } : { ...words, meta: sized(f.meta, width(), lift) });
+    } else if (picture) {
+      // a demo frame with the shop's own picture becomes the shop's own frame
+      await addFrame({ ...words, ...picture, stock: f.stock });
+      await removeFrame(f);
+    } else {
+      await editFrame(f, { ...words, width: width(), lift });
+    }
     $('form').close();
     await paint();
-    toast(`انضافت ${name}، وصارت المراية تختار منها`);
+    toast(f ? `انحفظت ${name}` : `انضافت ${name}، وصارت المراية تختار منها`);
   } catch (err) {
     console.error(err);
     $('picErr').textContent = 'ما انحفظت النظارة. ممكن ذاكرة المتصفح مليانة أو مفتوح بوضع خاص.';
@@ -1650,7 +1938,66 @@ $('form').querySelector('form').onsubmit = async (e) => {
   }
 };
 
-paint();
+// ---------- backup and staff code ----------
+function paintCare() {
+  const { backup, changed } = settings();
+  const day = new Date(backup).toLocaleDateString('ar-JO-u-nu-latn', { day: 'numeric', month: 'long', year: 'numeric' });
+  $('backupState').textContent = !backup ? 'ما نزّلت ولا نسخة لسا.' : changed > backup ? `آخر نسخة: ${day}. في تعديلات بعدها.` : `آخر نسخة: ${day}. كل شي محفوظ فيها.`;
+  $('backupState').classList.toggle('due', changed > backup);
+  $('codeP').textContent = hasCode() ? 'الصفحة بتنقفل لحالها بعد 5 دقايق بدون استعمال.' : 'الصفحة مفتوحة لأي حدا. اعمل رمز عشان ما يفتحها الزبون.';
+  $('code').textContent = hasCode() ? 'غيّر الرمز' : 'اعمل رمز';
+}
+$('code').onclick = changeCode;
+
+$('backup').onclick = async () => {
+  try {
+    const u = URL.createObjectURL(await makeBackup());
+    el('a', { href: u, download: `nazarat-${new Date().toLocaleDateString('en-CA')}.json` }).click();
+    setTimeout(() => URL.revokeObjectURL(u), 60e3);
+    backupDone();
+    paintCare();
+    toast('نزلت النسخة على الجهاز');
+  } catch (e) {
+    console.error(e);
+    toast('ما قدرنا نعمل النسخة، جرّب كمان مرة');
+  }
+};
+
+$('bring').onchange = async (e) => {
+  const file = e.target.files[0];
+  e.target.value = '';
+  if (!file) return;
+  let b;
+  try {
+    b = await readBackup(file);
+  } catch (err) {
+    console.warn(err);
+    toast('هالملف مش نسخة من المراية');
+    return;
+  }
+  $('askT').textContent = 'نرجّع هالنسخة؟';
+  $('askP').textContent = `فيها ${b.frames.length} من نظاراتك المضافة، مع الأسعار والأماكن وقتها. الأسعار الحالية بتتغيّر للي بالنسخة، والنظارات اللي ضفتها بعدها بتضل.`;
+  $('askYes').textContent = 'رجّعها';
+  $('askYes').onclick = async () => {
+    $('ask').close();
+    try {
+      await useBackup(b);
+      $('shop').value = settings().shop;
+      await paint();
+      toast('رجعت النسخة');
+    } catch (err) {
+      console.error(err);
+      toast('ما رجعت النسخة. ممكن ذاكرة المتصفح مليانة');
+    }
+  };
+  $('ask').showModal();
+};
+
+register();
+guard(() => {
+  $('page').hidden = false;
+  paint();
+});
 
 return {  };
 })();
