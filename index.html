@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>مراية النظارات: بتختارلك نظارتك حسب وجهك</title>
+<meta name="description" content="مراية ذكية لمحلات النظارات: بتقيس وجه الزبون، بتختارله النظارة الأنسب من الموجود بالمحل، وبتلبّسه إياها على الشاشة. نسخة تجريبية من وصلة.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#e6eeec">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alexandria:wght@500;600;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/mirror.css">
+<script defer src="mirror.js"></script>
+</head>
+<body>
+<svg width="0" height="0" hidden>
+  <symbol id="i-cam" viewBox="0 0 24 24"><path d="M4 8.5A1.5 1.5 0 0 1 5.5 7h2.2l1.4-2h5.8l1.4 2h2.2A1.5 1.5 0 0 1 20 8.5V17a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17z"/><circle cx="12" cy="12.6" r="3.4"/></symbol>
+  <symbol id="i-up" viewBox="0 0 24 24"><path d="M12 16V5m0 0L7.5 9.5M12 5l4.5 4.5M5 19h14"/></symbol>
+  <symbol id="i-face" viewBox="0 0 24 24"><path d="M12 3.5c4 0 6 2.8 6 7 0 5-2.8 10-6 10s-6-5-6-10c0-4.2 2-7 6-7z"/><path d="M9.5 15.5c1.5 1 3.5 1 5 0"/></symbol>
+  <symbol id="i-next" viewBox="0 0 24 24"><path d="M14.5 5.5 8 12l6.5 6.5"/></symbol>
+  <symbol id="i-prev" viewBox="0 0 24 24"><path d="M9.5 5.5 16 12l-6.5 6.5"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="m6.5 6.5 11 11m0-11-11 11"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5.5" y="10.5" width="13" height="9" rx="2"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/></symbol>
+  <symbol id="i-full" viewBox="0 0 24 24"><path d="M9 4.5H4.5V9M15 4.5h4.5V9M9 19.5H4.5V15m10.5 4.5h4.5V15"/></symbol>
+  <symbol id="i-ok" viewBox="0 0 24 24"><path d="m5.5 12.5 4.2 4.2 8.8-9.2"/></symbol>
+</svg>
+
+<main id="start" class="start">
+  <header class="top">
+    <strong class="shop-name" data-shop></strong>
+    <span class="trial">نسخة تجريبية من وصلة</span>
+    <nav class="top-end" aria-label="للموظف">
+      <a class="btn quiet" href="shop.html">صفحة المحل</a>
+      <button class="btn round quiet" id="full" type="button" aria-label="ملء الشاشة" hidden><svg class="ic"><use href="#i-full"/></svg></button>
+    </nav>
+  </header>
+
+  <section class="hello">
+    <h1>المراية بتختارلك نظارتك حسب وجهك</h1>
+    <p class="lead">وقّف قدام الشاشة ثواني. المراية بتقيس وجهك، وبتختارلك من نظارات المحل النظارة اللي بتلبقلك، وبتلبّسك إياها مباشرة.</p>
+    <div class="hello-acts">
+      <button class="btn main big" id="goCamera" type="button"><svg class="ic"><use href="#i-cam"/></svg>افتح المراية</button>
+      <label class="btn line big" for="photo"><svg class="ic"><use href="#i-up"/></svg>ارفع صورة</label>
+      <input class="vh" id="photo" type="file" accept="image/*">
+      <button class="btn line big" id="goDrawn" type="button"><svg class="ic"><use href="#i-face"/></svg>بدون كاميرا</button>
+    </div>
+    <p class="private"><svg class="ic"><use href="#i-lock"/></svg>صورتك بتضل على هالجهاز، وبتنمسح قبل الزبون اللي بعدك.</p>
+  </section>
+
+  <div class="plate-wrap">
+    <canvas id="plate" width="1040" height="1040" role="img" aria-label="لوحة نقاط ملوّنة، النقاط البرتقالية فيها بترسم نظارة"></canvas>
+  </div>
+</main>
+
+<div id="mirror" class="mirror" hidden>
+  <section class="stage" id="stage" aria-label="المراية">
+    <canvas id="view"></canvas>
+    <video id="video" playsinline muted hidden></video>
+
+    <div class="dial" id="dial" aria-hidden="true"><svg viewBox="0 0 400 400"><g id="ticks"></g></svg></div>
+    <p class="hint" id="hint" role="status" aria-live="polite"></p>
+
+    <div class="stage-top">
+      <button class="btn glass" id="fresh" type="button">زبون جديد</button>
+      <span class="trial on-dark">نسخة تجريبية من وصلة</span>
+      <button class="btn glass shots" id="openCompare" type="button" hidden><span class="shots-pics" id="shotPics" aria-hidden="true"></span><span id="shotText"></span></button>
+    </div>
+
+    <button class="btn round glass side prev" id="prev" type="button" aria-label="النظارة اللي قبل"><svg class="ic"><use href="#i-prev"/></svg></button>
+    <button class="btn round glass side next" id="next" type="button" aria-label="النظارة اللي بعد"><svg class="ic"><use href="#i-next"/></svg></button>
+
+    <div class="flash" id="flash" aria-hidden="true"></div>
+
+    <div class="trouble" id="trouble" role="alert" hidden>
+      <h2 id="troubleTitle"></h2>
+      <p id="troubleText"></p>
+      <div class="row">
+        <button class="btn main" id="retry" type="button">جرّب كمان مرة</button>
+        <label class="btn glass" for="photo">ارفع صورة</label>
+        <button class="btn glass" id="troubleDrawn" type="button">بدون كاميرا</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="tray" id="tray" aria-live="polite">
+    <div class="tray-info">
+      <p class="by" id="fBy"></p>
+      <h2 id="fName"></h2>
+      <p class="facts"><b id="fPrice"></b><bdi id="fModel"></bdi><span id="fColor"></span><span id="fFit" class="fit"></span></p>
+      <p class="why" id="fWhy"></p>
+    </div>
+    <div class="tray-acts">
+      <button class="btn line" id="shoot" type="button"><svg class="ic"><use href="#i-cam"/></svg><span id="shootText">صوّرني</span></button>
+      <button class="btn main" id="want" type="button">بدي هاي</button>
+    </div>
+  </section>
+
+  <aside class="panel" id="panel">
+    <div class="p-measure">
+      <h2>بنقيس وجهك</h2>
+      <p>اتطلّع على الكاميرا وضل ثابت ثانيتين. إذا لابس نظارة، انزعها.</p>
+      <ul class="checks">
+        <li id="cFace"><i><svg class="ic"><use href="#i-ok"/></svg></i>وجهك باين</li>
+        <li id="cNear"><i><svg class="ic"><use href="#i-ok"/></svg></i>المسافة مزبوطة</li>
+        <li id="cStraight"><i><svg class="ic"><use href="#i-ok"/></svg></i>راسك مستقيم</li>
+      </ul>
+      <button class="btn line" id="byHand" type="button">اختار شكل وجهك بإيدك</button>
+    </div>
+
+    <div class="p-try">
+      <header class="face-head">
+        <svg class="face-ic" viewBox="0 0 56 56" aria-hidden="true"><path id="faceIcon"/></svg>
+        <div>
+          <h2 id="faceName"></h2>
+          <p id="faceNote"></p>
+        </div>
+        <button class="btn small line" id="change" type="button" aria-expanded="false" aria-controls="shapes">غيّره</button>
+      </header>
+      <div class="shapes" id="shapes" role="group" aria-label="شكل الوجه" hidden></div>
+      <div class="styles" id="styles" role="group" aria-label="الرسمة" hidden></div>
+      <div class="filter" id="filter" role="group" aria-label="نوع النظارات">
+        <button type="button" data-f="optical" aria-pressed="true">نظارة نظر</button>
+        <button type="button" data-f="sun" aria-pressed="false">نظارة شمسية</button>
+      </div>
+      <div class="rack" id="rack"></div>
+    </div>
+  </aside>
+</div>
+
+<dialog id="compare" class="compare" aria-labelledby="cmpT">
+  <header class="cmp-top">
+    <h2 id="cmpT">قارن صورك</h2>
+    <p>البس نظارتك وشوف على رواق. المس أي صورة عشان تكبر.</p>
+    <button class="btn glass" type="button" data-close>رجوع للمراية</button>
+  </header>
+  <div class="cmp-grid" id="cmpGrid"></div>
+</dialog>
+
+<dialog id="staff" class="sheet" aria-labelledby="stModel">
+  <img id="stPic" alt="">
+  <p class="sheet-k">رقم الموديل</p>
+  <h2 id="stModel" dir="ltr"></h2>
+  <dl>
+    <div><dt>الاسم</dt><dd id="stName"></dd></div>
+    <div><dt>اللون</dt><dd id="stColor"></dd></div>
+    <div><dt>المكان</dt><dd id="stShelf"></dd></div>
+    <div><dt>السعر</dt><dd id="stPrice"></dd></div>
+  </dl>
+  <div class="row">
+    <button class="btn main" type="button" data-close>كمّل تجريب</button>
+    <button class="btn line" id="stFresh" type="button">زبون جديد</button>
+  </div>
+</dialog>
+
+<dialog id="ask" class="sheet small" aria-labelledby="askT">
+  <h2 id="askT">نبدأ مع زبون جديد؟</h2>
+  <p id="askP"></p>
+  <div class="row">
+    <button class="btn main" id="askYes" type="button">امسح وابدأ</button>
+    <button class="btn line" type="button" data-close>رجوع</button>
+  </div>
+</dialog>
+
+<noscript><p style="padding:24px">الموقع بيحتاج JavaScript عشان يشتغل.</p></noscript>
+</body>
+</html>

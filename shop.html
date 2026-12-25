@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>صفحة المحل: نظارات المراية</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#e6eeec">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alexandria:wght@500;600;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/shop.css">
+<script defer src="shop.js"></script>
+</head>
+<body>
+<header class="bar">
+  <a class="btn line" href="index.html">رجوع للمراية</a>
+  <span class="trial">نسخة تجريبية من وصلة</span>
+</header>
+
+<main>
+  <section class="intro">
+    <div>
+      <h1>نظارات المحل</h1>
+      <p id="count"></p>
+    </div>
+    <label class="field shop"><span>اسم المحل</span><input id="shop" maxlength="40" autocomplete="off" placeholder="اسم محلك هون"></label>
+    <button class="btn main big" id="add" type="button">ضيف نظارة</button>
+  </section>
+  <p class="note">المراية بتختار للزبون من النظارات المتوفرة بس. إذا خلصت نظارة، سكّرها من هون. كل التعديلات محفوظة على هالجهاز.</p>
+
+  <ul class="list" id="list"></ul>
+  <button class="btn line" id="restore" type="button" hidden>رجّع النظارات التجريبية مثل ما كانت</button>
+</main>
+
+<dialog id="form" class="form" aria-labelledby="formT">
+  <form method="dialog" novalidate>
+    <header>
+      <h2 id="formT">ضيف نظارة</h2>
+      <button class="btn small line" type="button" data-close>إلغاء</button>
+    </header>
+    <div class="cols">
+      <div class="look">
+        <canvas id="try" width="600" height="600" aria-label="النظارة على وجه مرسوم"></canvas>
+        <label class="btn line pick" for="pic"><span id="picText">اختار صورة النظارة</span></label>
+        <input class="vh" id="pic" type="file" accept="image/*">
+        <p class="tip" id="picTip">صوّرها من قدّام بالزبط، على ورقة بيضا وإضاءة منيحة. إحنا بنشيل الخلفية.</p>
+        <p class="err" id="picErr" role="alert"></p>
+        <label class="field slide" id="liftBox" hidden><span>مكانها على الوجه: ارفعها أو نزّلها</span><input id="lift" type="range" min="-10" max="10" step="0.5" value="0"></label>
+      </div>
+      <div class="fields">
+        <label class="field"><span>الاسم</span><input id="n-name" required maxlength="30" autocomplete="off"><em class="err"></em></label>
+        <label class="field"><span>رقم الموديل</span><input id="n-model" required maxlength="20" autocomplete="off" dir="ltr"><em class="err"></em></label>
+        <label class="field"><span>السعر بالدينار</span><input id="n-price" required inputmode="decimal" autocomplete="off" dir="ltr"><em class="err"></em></label>
+        <label class="field"><span>المكان بالمحل</span><input id="n-shelf" maxlength="30" autocomplete="off" placeholder="رف 1"></label>
+        <label class="field"><span>اللون</span><input id="n-color" maxlength="30" autocomplete="off"></label>
+        <label class="field"><span>العرض بالملم، من طرف لطرف</span><input id="n-width" required inputmode="numeric" autocomplete="off" dir="ltr" value="140"><em class="err"></em></label>
+        <label class="field"><span>شكل الإطار</span><select id="n-family"></select></label>
+        <label class="field"><span>النوع</span><select id="n-type"><option value="optical">نظارة نظر</option><option value="sun">نظارة شمسية</option></select></label>
+        <button class="btn main big" id="save" type="submit">احفظ النظارة</button>
+      </div>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="ask" class="sheet small" aria-labelledby="askT">
+  <h2 id="askT"></h2>
+  <p id="askP"></p>
+  <div class="row">
+    <button class="btn main" id="askYes" type="button">احذفها</button>
+    <button class="btn line" type="button" data-close>رجوع</button>
+  </div>
+</dialog>
+<p class="toast" id="toast" role="status" aria-live="polite"></p>
+</body>
+</html>
